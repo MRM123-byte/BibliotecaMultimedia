@@ -129,6 +129,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 var identidad = app.MapGroup("/api/auth").WithTags("Autenticacion").RequireRateLimiting("Acceso");
+identidad.AddEndpointFilter<IdentityInputFilter>();
 identidad.AddEndpointFilter(async (context, next) =>
 {
     if (context.HttpContext.Request.Path.StartsWithSegments("/api/auth/manage") &&

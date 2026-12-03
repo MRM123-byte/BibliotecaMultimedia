@@ -97,7 +97,13 @@ public class ProveedorService(IHttpClientFactory clientes, IConfiguration config
             if (respuesta.StatusCode == HttpStatusCode.TooManyRequests) throw new ProveedorException("El proveedor alcanzó su límite temporal. Intenta más tarde.");
             if (!respuesta.IsSuccessStatusCode) throw new ProveedorException("No se pudo consultar el proveedor. El catálogo local sigue disponible.");
             var bytes = await respuesta.Content.ReadAsByteArrayAsync(ct);
-            return JsonDocument.Parse(bytes);
+            var documento = JsonDocument.Parse(bytes);
+            if (documento.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                documento.Dispose();
+                throw new ProveedorException("El proveedor devolvió una ficha inesperada.");
+            }
+            return documento;
         }
         catch (HttpRequestException) { throw new ProveedorException("No se pudo conectar con el proveedor. Intenta más tarde."); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new ProveedorException("El proveedor tardó demasiado en responder."); }
