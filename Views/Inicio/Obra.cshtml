@@ -1,0 +1,31 @@
+@model DetalleModel
+@{ ViewData["Title"] = Model.Contenido.Titulo; var c = Model.Contenido; }
+<a class="back" href="/">← Volver al catálogo</a>
+<div class="detail">
+    <div class="detail-cover"><partial name="_Tarjeta" model="c" /></div>
+    <section class="detail-copy"><p class="eyebrow">@Etiquetas.Tipo(c) · @(c.FechaLanzamiento?.Year.ToString() ?? "SIN FECHA")</p><h1>@c.Titulo</h1>
+    <div class="chips">@foreach (var genero in c.Generos) { <span>@genero.Genero.Nombre</span> }@if (c.EsAnime == true) { <span>@(c.TipoContenido == TipoContenido.Pelicula ? "Película de anime" : "Serie de anime")</span> }</div>
+    <h2>Sinopsis</h2><p class="description">@(c.Descripcion ?? "Esta obra todavía no tiene una descripción disponible.")</p>
+    @foreach (var referencia in c.Referencias)
+    {
+        if (long.TryParse(referencia.IdExterno, out var externo))
+        { <p class="source">Fuente: <a href="@(referencia.Proveedor == "TMDB" ? $"https://www.themoviedb.org/{referencia.TipoRecurso}/{externo}" : $"https://rawg.io/games/{externo}")" rel="noreferrer">@referencia.Proveedor ↗</a></p> }
+        else { <p class="source">Ficha de demostración · datos ficticios</p> }
+    }
+    @if (User.Identity?.IsAuthenticated != true)
+    { <div class="panel"><h2>Tu opinión también cuenta.</h2><p>Guarda esta obra, registra tu progreso y escribe una reseña privada.</p><a class="button" href="/cuenta/ingresar?returnUrl=/obra/@c.ContenidoId">Ingresar para añadir</a></div> }
+    else if (Model.Entrada is null)
+    { <form asp-action="Agregar" method="post"><input type="hidden" name="contenidoId" value="@c.ContenidoId" /><button class="button" type="submit">＋ Añadir a mis pendientes</button></form> }
+    else
+    {
+        <section class="panel"><p class="eyebrow">TU ESPACIO PERSONAL</p><h2>En tu biblioteca</h2>
+        <form asp-action="Guardar" asp-route-id="@Model.Entrada.EntradaBibliotecaId" method="post" class="edit-form">
+        <div asp-validation-summary="All" class="validation" role="alert"></div>
+        <div class="form-row"><div><label for="estado">Estado</label><select id="estado" name="Estado">@foreach (var estado in Enum.GetValues<EstadoConsumo>()) { <option value="@estado" selected="@(estado == Model.Entrada.Estado)">@Etiquetas.Estado(estado)</option> }</select></div><div><label for="puntuacion">Tu puntuación</label><select id="puntuacion" name="Puntuacion"><option value="">Sin puntuar</option>@for (var i=1;i<=10;i++) { <option value="@i" selected="@(Model.Entrada.Puntuacion == i)">@i / 10</option> }</select></div></div>
+        <label for="resena">Reseña privada</label><textarea id="resena" name="Resena" rows="5" maxlength="4000" placeholder="¿Qué te dejó esta historia?">@Model.Entrada.Resena</textarea><p class="hint">Solo tú puedes leerla. Deja el campo vacío para eliminarla.</p><button type="submit" class="button">Guardar cambios</button>
+        </form>
+        <form asp-action="Retirar" asp-route-id="@Model.Entrada.EntradaBibliotecaId" method="post" class="remove-form" data-confirm="¿Retirar esta obra de tu biblioteca? Se eliminarán tu puntuación y reseña."><button type="submit" class="danger-link">Retirar de mi biblioteca</button></form>
+        </section>
+    }
+    </section>
+</div>

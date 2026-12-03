@@ -5,8 +5,45 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using System.Text.Json.Serialization;
 using BibliotecaMultimedia.Api.Infrastructure;
+using System.Threading.RateLimiting;
+using BibliotecaMultimedia.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 65536);
+builder.Services.AddScoped<BibliotecaService>();
+builder.Services.AddScoped<ProveedorService>();
+builder.Services.AddMemoryCache();
+foreach (var (nombre, url) in new[] { ("TMDB", "https://api.themoviedb.org/3/"), ("RAWG", "https://api.rawg.io/api/") })
+    builder.Services.AddHttpClient(nombre, client =>
+    {
+        client.BaseAddress = new Uri(url);
+        client.Timeout = TimeSpan.FromSeconds(8);
+        client.MaxResponseContentBufferSize = 2 * 1024 * 1024;
+    }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/cuenta/ingresar";
+    options.AccessDeniedPath = "/cuenta/denegado";
+    options.Cookie.Name = "Biblioteca.Sesion";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromHours(2);
+    options.SlidingExpiration = false;
+});
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("Proveedores", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new FixedWindowRateLimiterOptions
+        { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy("Acceso", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new FixedWindowRateLimiterOptions
+        { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "local", _ =>
+            new FixedWindowRateLimiterOptions { PermitLimit = 240, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
 builder.Services.AddDbContext<BibliotecaDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Biblioteca")));
 builder.Services.AddIdentityApiEndpoints<Usuario>(options =>
@@ -15,9 +52,9 @@ builder.Services.AddIdentityApiEndpoints<Usuario>(options =>
     options.Password.RequiredLength = 8;
     options.Lockout.MaxFailedAccessAttempts = 5;
 }).AddRoles<IdentityRole>().AddEntityFrameworkStores<BibliotecaDbContext>();
-builder.Services.AddAuthorization(options => options.AddPolicy("UsuarioApi", policy =>
-    policy.AddAuthenticationSchemes(IdentityConstants.BearerScheme).RequireAuthenticatedUser()));
-builder.Services.AddControllers().AddJsonOptions(options =>
+builder.Services.AddAuthorization(options => { options.AddPolicy("UsuarioWeb", policy => policy.AddAuthenticationSchemes(IdentityConstants.ApplicationScheme).RequireAuthenticatedUser()); options.AddPolicy("UsuarioApi", policy =>
+    policy.AddAuthenticationSchemes(IdentityConstants.BearerScheme).RequireAuthenticatedUser()); });
+builder.Services.AddControllersWithViews().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
@@ -28,7 +65,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "Biblioteca Multimedia API",
         Version = "v1",
-        Description = "Mauricio Rivero Mendez. Inicia sesión en /api/auth/login (useCookies=false), copia accessToken y pégalo en Authorize. Catálogo: lectura pública y escritura para Catalogador. Biblioteca: acceso privado. Datos de demostración ficticios; sin llamadas externas."
+        Description = "Mauricio Rivero Mendez. Inicia sesión en /api/auth/login (useCookies=false), copia accessToken y pégalo en Authorize. Catálogo: lectura pública y edición para Catalogador. Biblioteca: privada. TMDB/RAWG requieren configuración local."
     });
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
@@ -56,9 +93,30 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-else app.UseHttpsRedirection();
+else { app.UseHsts(); app.UseHttpsRedirection(); }
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers.XFrameOptions = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    if (!context.Request.Path.StartsWithSegments("/swagger"))
+        context.Response.Headers.ContentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
+    if (context.Request.Path.StartsWithSegments("/api/auth") &&
+        new[] { "useCookies", "useSessionCookies" }.Any(key => context.Request.Query[key].Any(value => bool.TryParse(value, out var enabled) && enabled)))
+    {
+        context.Response.StatusCode = 400;
+        await context.Response.WriteAsJsonAsync(new { title = "La API utiliza tokens. Inicia sesión web desde /cuenta/ingresar." });
+        return;
+    }
+    await next();
+});
+app.UseStaticFiles();
+app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapGroup("/api/auth").WithTags("Autenticacion").MapIdentityApi<Usuario>();
+app.MapGroup("/api/auth").WithTags("Autenticacion").RequireRateLimiting("Acceso").MapIdentityApi<Usuario>();
 app.MapControllers();
+app.MapControllerRoute("web", "{controller=Inicio}/{action=Index}/{id?}");
 app.Run();
+

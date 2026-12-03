@@ -1,0 +1,16 @@
+@model BibliotecaModel
+@{ ViewData["Title"] = "Mi biblioteca"; }
+<section class="page-heading"><p class="eyebrow">HISTORIAS QUE SON PARTE DE TI</p><h1>Mi biblioteca<span class="dot">.</span></h1><p>Lo que viste. Lo que jugaste. Lo que todavía te espera.</p></section>
+<div class="stats"><div><strong>@Model.Total</strong><span>En esta selección</span></div><div><strong>@Model.Pendientes</strong><span>Pendientes en total</span></div><div><strong>@Model.Completados</strong><span>Completadas en total</span></div></div>
+<form method="get" action="/mi-biblioteca" class="filters">
+<div><label for="buscar">Título</label><input id="buscar" name="buscar" value="@Model.Buscar" maxlength="100" placeholder="Buscar en tu biblioteca" /></div>
+<div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>@foreach (var estado in Enum.GetValues<EstadoConsumo>()) { <option value="@estado" selected="@(Model.Estado==estado)">@Etiquetas.Estado(estado)</option> }</select></div>
+<div><label for="categoria">Categoría</label><select id="categoria" name="categoria"><option value="">Todas</option>@foreach(var (valor,nombre) in new[]{("peliculas","Películas"),("series","Series"),("anime","Anime"),("videojuegos","Videojuegos")}) { <option value="@valor" selected="@(Model.Categoria==valor)">@nombre</option> }</select></div>
+<div><label for="generoId">Género</label><select id="generoId" name="generoId"><option value="">Todos</option>@foreach(var genero in Model.Generos) { <option value="@genero.GeneroId" selected="@(Model.GeneroId==genero.GeneroId)">@genero.Nombre</option> }</select></div>
+<div><label for="orden">Orden</label><select id="orden" name="orden"><option value="fecha" selected="@(Model.Orden=="fecha")">Más recientes</option><option value="titulo" selected="@(Model.Orden=="titulo")">Título</option><option value="puntuacion" selected="@(Model.Orden=="puntuacion")">Puntuación</option></select></div><button type="submit" class="button">Aplicar</button><a class="reset" href="/mi-biblioteca">Limpiar</a>
+</form>
+@if (Model.Entradas.Count==0)
+{ <div class="empty"><span>✦</span><h2>Hay espacio para una nueva historia</h2><p>Explora el catálogo y añade una obra a tus pendientes.</p><a class="button" href="/">Explorar catálogo</a></div> }
+else
+{ <div class="grid">@foreach(var entrada in Model.Entradas) { <article class="library-card"><partial name="_Tarjeta" model="entrada.Contenido" /><div class="library-meta"><span>@Etiquetas.Estado(entrada.Estado)</span><strong>@(entrada.Puntuacion.HasValue ? $"★ {entrada.Puntuacion}/10" : "Sin puntuar")</strong></div></article> }</div> }
+<div class="pagination">@if(Model.Pagina>1){<a class="button secondary" href="@Url.Action("Biblioteca",new{buscar=Model.Buscar,estado=Model.Estado,categoria=Model.Categoria,generoId=Model.GeneroId,orden=Model.Orden,pagina=Model.Pagina-1})">← Anterior</a>}<span>Página @Model.Pagina de @Model.Paginas</span>@if(Model.Pagina<Model.Paginas){<a class="button secondary" href="@Url.Action("Biblioteca",new{buscar=Model.Buscar,estado=Model.Estado,categoria=Model.Categoria,generoId=Model.GeneroId,orden=Model.Orden,pagina=Model.Pagina+1})">Siguiente →</a>}</div>

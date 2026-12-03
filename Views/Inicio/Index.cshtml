@@ -1,0 +1,20 @@
+@model CatalogoModel
+@{ ViewData["Title"] = "Explorar"; }
+<section class="hero">
+    <div class="hero-copy"><p class="eyebrow">TU PRÓXIMA HISTORIA EMPIEZA AQUÍ</p><h1>Todo lo que te gusta.<br /><em>En un solo lugar.</em></h1><p>Películas, series, anime y videojuegos. Organiza lo que disfrutas y descubre lo que viene después.</p><a class="button" href="/mi-biblioteca">Ir a mi biblioteca <span>↗</span></a></div>
+    <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="hero-symbol">b<span>✦</span></div><span class="floating-tag tag-one">VER · JUGAR · RECORDAR</span><span class="floating-tag tag-two">Tu colección, a tu manera.</span></div>
+</section>
+<section class="catalogue">
+<div class="section-heading"><div><p class="eyebrow">ENCUENTRA TU SIGUIENTE FAVORITO</p><h2>Explora el catálogo</h2></div><span class="count">@Model.Total obras</span></div>
+<form method="get" action="/" class="search-form"><label class="sr-only" for="buscar">Buscar título</label><input id="buscar" name="buscar" value="@Model.Buscar" maxlength="100" placeholder="Busca una película, serie o videojuego…" /><input type="hidden" name="categoria" value="@Model.Categoria" /><button type="submit" class="button">Buscar</button></form>
+<nav class="tabs" aria-label="Categorías">
+@foreach (var (valor, nombre) in new[] { ("", "Todo"), ("peliculas", "Películas"), ("series", "Series"), ("anime", "Anime"), ("videojuegos", "Videojuegos") })
+{ <a class="@(string.Equals(Model.Categoria ?? "", valor) ? "active" : "")" href="@Url.Action("Index", new { categoria = valor, buscar = Model.Buscar })">@nombre</a> }
+</nav>
+@if (Model.Contenidos.Count == 0)
+{ <div class="empty"><span>⌕</span><h3>No encontramos esa historia</h3><p>Prueba con otro título o explora todas las categorías.</p><a class="button secondary" href="/">Ver catálogo</a></div> }
+else
+{ <div class="grid">@foreach (var c in Model.Contenidos) { <partial name="_Tarjeta" model="c" /> }</div> }
+<div class="pagination">@if (Model.Pagina > 1) { <a class="button secondary" href="@Url.Action("Index",new { buscar=Model.Buscar,categoria=Model.Categoria,pagina=Model.Pagina-1 })">← Anterior</a> }<span>Página @Model.Pagina de @Model.Paginas</span>@if (Model.Pagina < Model.Paginas) { <a class="button secondary" href="@Url.Action("Index",new { buscar=Model.Buscar,categoria=Model.Categoria,pagina=Model.Pagina+1 })">Siguiente →</a> }</div>
+<div class="catalogue-note"><p>¿No está la obra que buscas?</p><a href="/descubrir">Buscar en TMDB y RAWG →</a></div>
+</section>

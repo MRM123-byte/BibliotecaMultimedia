@@ -1,0 +1,9 @@
+@model Contenido
+<a class="card" href="/obra/@Model.ContenidoId">
+    <div class="poster poster-@Model.TipoContenido.ToString().ToLowerInvariant()">
+    @if (!string.IsNullOrEmpty(Model.ImagenUrl)) { <img src="@Model.ImagenUrl" alt="" loading="lazy" referrerpolicy="no-referrer" /> }
+    <div class="poster-art" aria-hidden="true"><span>@(Model.TipoContenido == TipoContenido.Videojuego ? "＋" : Model.EsAnime == true ? "✦" : "◉")</span><span class="poster-letter">@Model.Titulo[..1].ToUpperInvariant()</span></div>
+    <span class="badge">@Etiquetas.Tipo(Model)</span>
+    </div>
+    <div class="card-caption"><h3>@Model.Titulo</h3><p>@(Model.FechaLanzamiento?.Year.ToString() ?? "Fecha no disponible")<span>Ver ficha ↗</span></p></div>
+</a>

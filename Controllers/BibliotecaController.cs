@@ -13,10 +13,10 @@ namespace BibliotecaMultimedia.Api.Controllers;
 [ApiController, Route("api/biblioteca")]
 [Authorize(Policy = "UsuarioApi")]
 [ProducesResponseType(401)]
-public class BibliotecaController(BibliotecaDbContext db) : ControllerBase
+public class BibliotecaController(BibliotecaMultimedia.Api.Services.BibliotecaService biblioteca) : ControllerBase
 {
     private string UsuarioId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-    private IQueryable<EntradaBiblioteca> Propias() => db.EntradasBiblioteca.Include(e => e.Contenido).Where(e => e.UsuarioId == UsuarioId);
+    private IQueryable<EntradaBiblioteca> Propias() => biblioteca.Propias(UsuarioId);
 
     [HttpGet, ProducesResponseType<PaginaDto<BibliotecaSalidaDto>>(200), ProducesResponseType<ValidationProblemDetails>(400)]
     public async Task<ActionResult<PaginaDto<BibliotecaSalidaDto>>> Listar(
@@ -53,29 +53,21 @@ public class BibliotecaController(BibliotecaDbContext db) : ControllerBase
     [HttpPost, ProducesResponseType<BibliotecaSalidaDto>(201), ProducesResponseType<ProblemDetails>(400)]
     public async Task<ActionResult<BibliotecaSalidaDto>> Crear(BibliotecaCrearDto dto)
     {
-        var c = await db.Contenidos.FindAsync(dto.ContenidoId);
-        if (c is null) return Problem(statusCode: 400, title: "El contenido indicado no existe");
-        if (await Propias().AnyAsync(e => e.ContenidoId == dto.ContenidoId)) return Problem(statusCode: 400, title: "La obra ya está en tu biblioteca");
-        var e = new EntradaBiblioteca { UsuarioId = UsuarioId, Contenido = c };
-        db.EntradasBiblioteca.Add(e); await db.SaveChangesAsync();
-        return CreatedAtAction(nameof(Obtener), new { id = e.EntradaBibliotecaId }, e.Salida());
+        var (e, error) = await biblioteca.AgregarAsync(UsuarioId, dto.ContenidoId);
+        if (error is not null) return Problem(statusCode: 400, title: error);
+        return CreatedAtAction(nameof(Obtener), new { id = e!.EntradaBibliotecaId }, e.Salida());
     }
 
     [HttpPut("{id:int}"), ProducesResponseType(204), ProducesResponseType<ProblemDetails>(400), ProducesResponseType<ProblemDetails>(404)]
     public async Task<IActionResult> Actualizar(int id, BibliotecaActualizarDto dto)
     {
-        var e = await Propias().SingleOrDefaultAsync(e => e.EntradaBibliotecaId == id);
-        if (e is null) return Problem(statusCode: 404, title: "Entrada no encontrada");
-        e.Estado = dto.Estado; e.Puntuacion = dto.Puntuacion;
-        e.Resena = string.IsNullOrWhiteSpace(dto.Resena) ? null : dto.Resena.Trim();
-        e.FechaModificacionUtc = DateTime.UtcNow; await db.SaveChangesAsync(); return NoContent();
+        return await biblioteca.ActualizarAsync(UsuarioId, id, dto) ? NoContent() : Problem(statusCode: 404, title: "Entrada no encontrada");
     }
 
     [HttpDelete("{id:int}"), ProducesResponseType(204), ProducesResponseType<ProblemDetails>(404)]
     public async Task<IActionResult> Eliminar(int id)
     {
-        var e = await Propias().SingleOrDefaultAsync(e => e.EntradaBibliotecaId == id);
-        if (e is null) return Problem(statusCode: 404, title: "Entrada no encontrada");
-        db.EntradasBiblioteca.Remove(e); await db.SaveChangesAsync(); return NoContent();
+        return await biblioteca.EliminarAsync(UsuarioId, id) ? NoContent() : Problem(statusCode: 404, title: "Entrada no encontrada");
     }
 }
+

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>@ViewData["Title"] · Biblioteca Multimedia</title>
+    <link rel="stylesheet" href="~/css/sitio.css" asp-append-version="true" />
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="header">
+    <a class="brand" href="/" aria-label="Biblioteca Multimedia, inicio"><span class="brand-icon">b.</span><span>Biblioteca<span class="brand-small">MULTIMEDIA</span></span></a>
+    <nav aria-label="Principal">
+        <a href="/">Explorar</a>
+        <a href="/mi-biblioteca">Mi biblioteca</a>
+        <a href="/mi-biblioteca?estado=Pendiente">Pendientes</a>
+    </nav>
+    <div class="account">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <span class="user-name" title="@User.Identity.Name">@User.Identity.Name</span>
+        <form asp-controller="Cuenta" asp-action="Salir" method="post"><button class="button subtle" type="submit">Salir</button></form>
+    }
+    else
+    {
+        <a href="/cuenta/ingresar">Ingresar</a><a class="button small" href="/cuenta/registro">Crear cuenta</a>
+    }
+    </div>
+</header>
+<main id="contenido" class="container">
+    @if (TempData["Exito"] is string exito) { <div class="notice" role="status">@exito</div> }
+    @if (TempData["Error"] is string error) { <div class="notice error" role="alert">@error</div> }
+    @RenderBody()
+</main>
+<footer class="footer"><span>Una biblioteca. Todas tus historias.<br />Datos externos: <a href="https://www.themoviedb.org/">TMDB</a> · <a href="https://rawg.io/">RAWG</a></span><div><a href="/acerca">Acerca del proyecto</a><a href="/swagger">API</a><a href="https://github.com/MRM123-byte/BibliotecaMultimedia" rel="noreferrer">GitHub ↗</a></div></footer>
+<script src="~/js/sitio.js" asp-append-version="true" defer></script>
+</body>
+</html>
