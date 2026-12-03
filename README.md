@@ -1,114 +1,187 @@
-# Biblioteca Multimedia API
+# Biblioteca Multimedia
 
-Proyecto final de Programación Web III: catálogo compartido y biblioteca personal.
+Proyecto final de Programación Web III. Web para organizar películas, series,
+anime y videojuegos, con catálogo compartido y biblioteca personal privada.
 
 - **Integrante:** Mauricio Rivero Mendez.
 - **GitHub:** [MRM123-byte](https://github.com/MRM123-byte).
-- **Repositorio Git:** [MRM123-byte/BibliotecaMultimedia](https://github.com/MRM123-byte/BibliotecaMultimedia).
-- **Versión:** .NET 10 (SDK 10.0.400 utilizado), ASP.NET Core 10 y EF Core 10.0.15.
-- **Persistencia:** SQL Server. **Swagger:** Swashbuckle.AspNetCore 10.2.3.
+- **Repositorio:** [BibliotecaMultimedia](https://github.com/MRM123-byte/BibliotecaMultimedia).
+- **Plataforma:** .NET 10, ASP.NET Core MVC + Web API, EF Core 10.0.15 y SQL Server.
+- **SDK utilizado:** 10.0.400. Swagger: Swashbuckle.AspNetCore 10.2.3.
 
-> El repositorio es público y conserva el historial de commits por etapas para
-> la revisión del profesor. El ZIP incluye solo el proyecto y sus migraciones.
-> El PDF de evidencias se entrega por separado; el historial se consulta en GitHub.
+## Funciones
 
-## 1. Preparar el equipo
+Registro, ingreso y cierre de sesión; búsqueda y categorías del catálogo; ficha
+con sinopsis, imagen, fecha y géneros; biblioteca con estados, puntuación y
+reseña privada; pendientes y retirada de obras. La biblioteca se filtra por
+título, categoría, estado y género, y se ordena por fecha, título o puntuación.
+La interfaz se adapta a escritorio y móvil. Swagger permite probar la API.
 
-Instalar el SDK .NET 10 y SQL Server Developer o Express. SSMS es opcional para
-inspeccionar las tablas; no sustituye al motor SQL Server. Se requiere acceso a
-NuGet y permiso para crear la base local. Ejecutar desde la raíz del proyecto:
+El catálogo local funciona sin claves externas. Los adaptadores TMDB/RAWG
+permiten buscar e importar fichas individuales cuando se configuran credenciales.
+La conexión real todavía debe verificarse con las cuentas de los proveedores.
+Las fichas de prueba son ficticias y se identifican en su descripción.
+No incluye reproducción, seguimiento por episodio, funciones sociales ni Android.
+
+## Instalación en otra PC
+
+Instalar **SDK .NET 10** y el motor **SQL Server Developer o Express**. SSMS es
+opcional y no reemplaza al motor. NuGet necesita Internet para restaurar paquetes.
 
 ```powershell
-dotnet restore
+git clone https://github.com/MRM123-byte/BibliotecaMultimedia.git
+cd BibliotecaMultimedia
+dotnet restore BibliotecaMultimedia.Api.csproj
 dotnet tool restore
-dotnet build
+dotnet build BibliotecaMultimedia.Api.csproj
 ```
 
-## 2. Conexión local a SQL Server
+También se puede extraer el ZIP y abrir su única carpeta principal. El `.csproj`
+y `Program.cs` están en la raíz. Los comandos indican el proyecto explícitamente
+para evitar ambigüedad con la solución `.slnx`.
 
-`appsettings.json`, en la carpeta principal, contiene un ejemplo sin credenciales reales:
+### 1. Conectar SQL Server
+
+`appsettings.json` contiene este ejemplo sin credenciales reales:
 
 ```text
 Server=localhost;Database=BibliotecaMultimediaDb;Trusted_Connection=True;TrustServerCertificate=True
 ```
 
-Usa autenticación de Windows. Para una instancia con nombre, dentro de JSON
-puede usarse `Server=localhost\\SQLEXPRESS` (dos barras representan una).
-También se puede configurar la conexión solo para la terminal actual:
+Usa autenticación de Windows. Para Express, la instancia suele ser
+`localhost\SQLEXPRESS`; para LocalDB, `(localdb)\MSSQLLocalDB`. Comprobar el nombre
+real en SSMS. Dentro de JSON, duplicar la barra: `\\`. Se puede cambiar la
+conexión solo en la terminal actual sin modificar archivos:
 
 ```powershell
-$env:ConnectionStrings__Biblioteca='Server=localhost;Database=BibliotecaMultimediaDb;Trusted_Connection=True;TrustServerCertificate=True'
+$env:ConnectionStrings__Biblioteca='Server=localhost\SQLEXPRESS;Database=BibliotecaMultimediaDb;Trusted_Connection=True;TrustServerCertificate=True'
 ```
 
-No guardar contraseñas reales en Git. TrustServerCertificate se utiliza para
-el desarrollo local; producción necesita un certificado válido. Esta conexión
-no modifica las bases de otros proyectos.
+En Linux/macOS se requiere SQL Server accesible y otra forma de autenticación;
+la conexión Windows no funciona sin ajustes. El proyecto no contiene una base `.bak`.
 
-## 3. Aplicar migraciones
+### 2. Aplicar migraciones
+
+La cuenta de instalación necesita permiso para crear/modificar la base local.
 
 ```powershell
-dotnet ef database update
+$env:ASPNETCORE_ENVIRONMENT='Development'
+dotnet ef database update --project BibliotecaMultimedia.Api.csproj
 ```
 
-La migración Inicial está incluida en `Data/Migrations`. No hace falta crear
-otra al clonar. El comando crea la base y aplica las migraciones pendientes.
-No usamos EnsureCreated ni borramos la base al iniciar. El esquema contiene
-las seis entidades del dominio y las tablas técnicas de ASP.NET Core Identity.
-
-## 4. Cargar datos de prueba
+La migración crea tablas de negocio e Identity, claves, índices únicos y
+restricciones. La aplicación no modifica automáticamente el esquema al iniciar.
+Para comprobar que el modelo coincide con la migración:
 
 ```powershell
-$env:Seed__Password='Demo2026!Biblioteca'
-dotnet run --no-build --launch-profile http -- --seed
+dotnet ef migrations has-pending-model-changes --project BibliotecaMultimedia.Api.csproj
 ```
 
-La contraseña es un ejemplo público para cuentas ficticias locales, no una
-credencial real. Puedes sustituirla antes de la primera carga.
+### 3. Cargar la demostración
 
-| Cuenta ficticia | Permiso |
-|---|---|
-| catalogador@example.test | CRUD del catálogo y biblioteca propia |
-| lector@example.test | Biblioteca propia y lectura del catálogo |
-
-Se crean géneros y tres obras ficticias. Sus referencias demo-* no corresponden
-a registros reales de proveedores. Repetir la carga no duplica sus registros ni
-restablece las contraseñas existentes. Solo funciona en Development.
-
-## 5. Abrir Swagger
+Elegir una contraseña temporal de al menos 8 caracteres con mayúscula,
+minúscula, número y símbolo. No usar una contraseña personal ni guardarla en Git.
 
 ```powershell
-dotnet run --no-build --launch-profile http
+$env:Seed__Password=Read-Host 'Contraseña temporal para las cuentas de prueba'
+dotnet run --project BibliotecaMultimedia.Api.csproj --no-launch-profile -- --seed
+Remove-Item Env:Seed__Password
 ```
 
-Abrir **http://localhost:5189/swagger**. HTTP es solo para pruebas locales.
-El perfil https ofrece https://localhost:7183/swagger y puede requerir
-`dotnet dev-certs https --trust` para confiar en el certificado local.
+Crea `catalogador@example.test` y `lector@example.test` con la contraseña indicada,
+tres géneros y ocho fichas ficticias. Catalogador puede editar el catálogo;
+lector sirve para comprobar restricciones. La carga es idempotente: no reemplaza
+cuentas, contraseñas ni fichas existentes. Si las cuentas ya existían, conservan
+su contraseña anterior. Solo se permite en Development. El registro normal
+crea lectores y nunca concede el rol Catalogador.
 
-1. Abrir `POST /api/auth/login`, pulsar Try it out y dejar useCookies=false.
-2. Enviar el correo de prueba y la contraseña definida en el paso anterior.
-3. Copiar accessToken y pegarlo en Authorize, sin escribir Bearer delante.
-4. Ejecutar los endpoints. Para cambiar de usuario, retirar la autorización,
-   iniciar sesión con la otra cuenta y pegar su token.
+### 4. Abrir web y Swagger
 
-Identity emite tokens opacos, no JWT. Los controladores privados aceptan Bearer.
-Los GET del catálogo son públicos aunque Swagger permita adjuntarles un token.
-Retirar el token de Swagger no lo revoca en el servidor: el cierre de sesión
-completo del cliente final queda para otra etapa. Las rutas auxiliares de
-Identity para correo/2FA aparecen, pero no se configuró envío de correo ni
-se cuentan estas rutas como cobertura evaluada.
+```powershell
+dotnet dev-certs https --trust
+dotnet run --project BibliotecaMultimedia.Api.csproj --launch-profile https
+```
 
-## 6. Demostración paso a paso
+- Web: <https://localhost:7183/>
+- Swagger: <https://localhost:7183/swagger>
 
-1. GET /api/generos: consultar un generoId existente.
-2. POST /api/contenidos como Catalogador con el ejemplo siguiente.
-3. Comprobar 201 y la cabecera Location; consultar el ID creado mediante GET.
-4. Ejecutar PUT y verificar sus cambios; consultar /{id}/generos y /{id}/referencias.
-5. Añadir la obra con POST /api/biblioteca; modificar estado, nota y reseña.
-6. Enviar una nota 11: 400. Consultar un ID inexistente: 404.
-7. Detener la API con Ctrl+C, iniciarla de nuevo y consultar el mismo ID: 200.
-8. Retirar la entrada personal y luego eliminar la ficha: ambos DELETE devuelven 204.
+Para pruebas locales se puede usar `--launch-profile http`: web en
+<http://localhost:5189/> y Swagger en <http://localhost:5189/swagger>.
+Detener con Ctrl+C. Se usa localhost en cada equipo; no hace falta publicar una web.
 
-Ejemplo POST/PUT de contenido; adaptar generoIds a la base local:
+Si el puerto está ocupado, detener la otra ejecución o elegir uno diferente con
+`--no-launch-profile -- --urls http://localhost:5191`, manteniendo el entorno
+Development. Swagger solo se habilita en ese entorno.
+
+## Conectar TMDB y RAWG
+
+Las consultas salen del backend, sin enviar claves al navegador. Obtener acceso
+desde [TMDB](https://developer.themoviedb.org/docs/getting-started) y
+[RAWG](https://rawg.io/apidocs), aceptando sus condiciones con la cuenta propia.
+En TMDB se usa **API Read Access Token**, no la clave v3. Guardar fuera de Git:
+
+```powershell
+dotnet user-secrets set 'Proveedores:TmdbToken' 'REEMPLAZAR_POR_TOKEN_LOCAL' --project BibliotecaMultimedia.Api.csproj
+dotnet user-secrets set 'Proveedores:RawgKey' 'REEMPLAZAR_POR_CLAVE_LOCAL' --project BibliotecaMultimedia.Api.csproj
+```
+
+Los valores del ejemplo no son credenciales. User Secrets se carga en Development;
+no es una bóveda cifrada. Alternativa: variables `Proveedores__TmdbToken` y
+`Proveedores__RawgKey`. No compartir comandos/salidas que contengan claves.
+Reiniciar la aplicación después de configurarlas.
+
+Ingresar y abrir «Buscar en TMDB y RAWG», buscar un título, guardar la ficha y
+añadirla a la biblioteca. En Swagger: GET `/api/proveedores/buscar` y POST
+`/api/proveedores/importar`. La importación devuelve 200 con el ID local y
+reutiliza la ficha si ya existía. Cualquier lector registrado puede importar
+metadatos del proveedor; solo Catalogador puede editarlos manualmente.
+
+TMDB diferencia `movie` y `tv`; RAWG usa `game`. Anime es una clasificación de
+película o serie. Se marca como probable anime la animación con idioma original
+japonés; el resto queda sin confirmar. El filtro es aproximado, se aplica a los
+primeros 20 resultados y puede omitir obras. Catalogador puede corregir esAnime
+mediante PUT. No se añadió una tercera API.
+
+Se conserva una ficha mínima: título, sinopsis, URL de imagen, fecha, géneros e
+identidad externa. No se descargan catálogos completos. Las búsquedas se guardan
+en memoria tres minutos, se limita la frecuencia y cada consulta espera hasta
+ocho segundos. Un fallo externo no impide usar lo ya guardado. No hay
+sincronización automática. Los proveedores se probaron con HTTP simulado y SQL
+real; esas pruebas no equivalen a una conexión real con claves válidas.
+
+Se incluye el logo oficial y aviso de TMDB en «Acerca», y enlaces RAWG en las
+páginas. Uso académico no comercial. Antes de publicar o ampliar el servicio,
+revisar condiciones, retención y atribución vigentes; no se afirma permiso de
+almacenamiento indefinido de metadatos.
+
+## API y recorrido de evaluación
+
+La web usa cookie HttpOnly y protección antifalsificación. La API usa Bearer;
+una cookie web no autoriza el acceso a sus datos privados.
+
+En Swagger, ejecutar POST `/api/auth/login` con email y contraseña, dejando
+useCookies=false y useSessionCookies=false. Copiar accessToken en **Authorize**,
+sin escribir Bearer delante. Dura 15 minutos. POST `/api/auth/refresh` permite
+renovarlo con refreshToken, válido un día. Cerrar sesión web elimina la cookie,
+pero no revoca un token API emitido. No mostrar tokens en capturas.
+
+| Prueba | Operación | HTTP esperado |
+| --- | --- | --- |
+| Catálogo público | GET /api/contenidos | 200 |
+| Crear como Catalogador | POST /api/contenidos | 201 y Location |
+| Consultar/editar ficha | GET y PUT /api/contenidos/{id} | 200 y 204 |
+| Consultar relaciones | GET /api/contenidos/{id}/generos y /referencias | 200 |
+| Biblioteca propia | POST /api/biblioteca, GET y PUT /api/biblioteca/{id} | 201, 200 y 204 |
+| Nota 11, género inválido o duplicado | POST/PUT correspondiente | 400 |
+| ID inexistente | GET /api/contenidos/2147483647 | 404 |
+| Sin token | GET /api/biblioteca | 401 |
+| Lector edita catálogo | POST /api/contenidos | 403 |
+| Entrada ajena | GET/PUT/DELETE /api/biblioteca/{id} con otra cuenta | 404 |
+| Persistencia | Reiniciar y GET del ID creado | 200, mismos datos |
+| Retirar y borrar | DELETE de entrada; luego DELETE de contenido | 204 y 204 |
+
+Ejemplo POST/PUT de contenido. Adaptar generoIds con GET /api/generos; cada
+nueva obra necesita una referencia externa diferente:
 
 ```json
 {
@@ -123,74 +196,113 @@ Ejemplo POST/PUT de contenido; adaptar generoIds a la base local:
 }
 ```
 
-Otra obra necesita otra referencia externa, no otro título. Para videojuegos:
-Videojuego, esAnime=false, RAWG y game. Para series: Serie, TMDB y tv.
-POST de biblioteca: `{"contenidoId":1}`. PUT de biblioteca:
+POST biblioteca: `{"contenidoId":1}`. PUT biblioteca:
 
 ```json
 {"estado":"EnCurso","puntuacion":8,"resena":"Reseña privada de prueba."}
 ```
 
-Estados: Pendiente, EnCurso, Completado, EnPausa, Abandonado. NULL retira la nota
-o reseña. Watchlist: GET /api/biblioteca?estado=Pendiente. PUT reemplaza campos
-editables, no es una modificación parcial. El propietario procede del token.
+Estados: Pendiente, EnCurso, Completado, EnPausa, Abandonado. Nota opcional de 1
+a 10; null significa sin nota. Una reseña vacía o null se elimina. PUT reemplaza
+los campos editables. No hace falta completar una obra para puntuarla.
+`GET /api/biblioteca?estado=Pendiente` es la watchlist.
 
-## 7. Evidencias
+Para probar persistencia, conservar el ID del POST, consultar, detener con
+Ctrl+C, iniciar de nuevo y repetir GET. No borrar la ficha antes de esa prueba.
 
-`docs/Evidencias.pdf` contiene las capturas de Swagger, los resultados HTTP y
-la comprobación de persistencia después de reiniciar la aplicación.
-Para repetir las pruebas, seguir el recorrido de la sección 6 desde Swagger.
+## Modelo y organización
 
-## 8. Organización y alcance
+| Entidad del diagrama | Acceso mediante Swagger |
+| --- | --- |
+| Usuario | Registro, autenticación y GET /api/usuarios/me |
+| Contenido | CRUD /api/contenidos |
+| EntradaBiblioteca | CRUD privado /api/biblioteca, estado, nota y reseña |
+| Género | CRUD /api/generos |
+| ContenidoGénero | Asignación con generoIds y consulta desde la ficha |
+| ReferenciaExterna | Asignación con referencia, consulta e importación |
 
-El archivo `BibliotecaMultimedia.Api.csproj` y `Program.cs` están directamente
-en la carpeta principal. Abrir esa carpeta en Visual Studio Code y ejecutar
-los comandos desde ella; no hace falta entrar en subcarpetas `src` o de proyecto.
+Las seis entidades y sus relaciones están representadas; no se crea un CRUD
+independiente para cada tabla intermedia. Esta correspondencia permite revisar
+la cobertura solicitada del 70% sobre el modelo.
 
-- Models: entidades y enumeraciones.
+- Models: entidades y modelos de pantalla.
+- DTOs: contratos de entrada/salida.
 - Data: contexto, migración y carga de prueba.
-- DTOs: contratos y mapeos de entrada/salida.
-- Controllers: rutas, autorización y reglas de esta etapa.
-- Infrastructure: manejo común de errores de persistencia.
-- docs/Evidencias.pdf: resultados de las pruebas de entrega.
+- Controllers: rutas web/API, autorización y validación.
+- Services: operaciones compartidas de biblioteca y adaptadores externos.
+- Views y wwwroot: Razor, estilos, JavaScript y logo de atribución.
+- Infrastructure: manejo común de errores.
 
-Las seis entidades y todas las relaciones están representadas. No significa que
-el producto final esté completo. Las reglas se extraerán a servicios reutilizables
-cuando añadamos MVC u otro cliente. Por ahora la organización responde a la
-rúbrica sin añadir capas innecesarias. TMDB/RAWG reales, importación externa,
-clasificación automática de anime, frontend y Android quedan para después.
-No se necesitan claves de API en esta entrega.
+Índices únicos garantizan una entrada por usuario/obra y una identidad por
+proveedor/tipo/ID. El título no es identificador. Estado, nota y reseña pertenecen
+a EntradaBiblioteca. Retirarla no borra la ficha compartida. Las fichas y géneros
+en uso no pueden eliminarse.
 
-## 9. Git y ZIP
+## Seguridad y límites
 
-Los commits están separados por etapas y asociados a Mauricio Rivero Mendez
-mediante la dirección noreply de MRM123-byte. Revisar con git log --oneline y
-git show. El estudiante debe revisar, comprender y poder explicar los cambios
-realizados con asistencia.
+Se verificaron permisos por rol, aislamiento entre cuentas, CSRF, codificación
+HTML, redirecciones locales y validación. EF utiliza consultas parametrizadas.
+El backend no acepta URLs arbitrarias para proveedores y no registra las URLs
+que contienen la clave RAWG. El catálogo es público por diseño.
 
-El repositorio público está disponible en
-[GitHub](https://github.com/MRM123-byte/BibliotecaMultimedia), con el historial
-completo en la rama `main`. Para obtener una copia:
+Se aplican CSP, protección contra frames y cookies HttpOnly con duración de dos
+horas. Cuerpos de hasta 64 KiB; 240 solicitudes/minuto/IP y límites de 20 para
+acceso y proveedores. Exceso: 429 con Retry-After. Son límites en memoria por
+instancia, no protección contra ataques distribuidos. Identity bloquea
+ temporalmente después de cinco contraseñas incorrectas.
+
+La conexión Windows evita una contraseña SQL publicada, pero **no reduce los
+permisos de la cuenta Windows**. Para datos reales, usar una cuenta dedicada sin
+sysadmin/db_owner, con lectura/escritura solo sobre esta base. Aplicar migraciones
+con otra cuenta con permisos de esquema. La ejecución normal no necesita DDL
+ni acceso a otras bases. No se cambiaron usuarios SQL ni el firewall del equipo.
+Mantener el motor local y no abrir su puerto a Internet.
+
+En esta PC se observó autenticación Windows exclusiva y conexión por memoria
+compartida; la cuenta actual tiene sysadmin. Es una limitación del entorno de
+desarrollo, no mínimo privilegio verificado. Un administrador de la PC/SQL puede
+leer la base independientemente de los permisos de la web.
+
+TrustServerCertificate=True es solo para desarrollo local. Para SQL remoto usar
+TLS con certificado válido y Encrypt=True;TrustServerCertificate=False. Fuera de
+Development se habilitan HTTPS/HSTS y cookie Secure. AllowedHosts admite solo
+nombres locales. No se empaquetan claves, bases ni certificados privados.
+
+El registro no confirma correo. Las rutas auxiliares de Identity para correo y
+2FA no forman parte de la demostración; no hay servicio de correo configurado.
+Antes de una publicación abierta hay que completar ese flujo, separar permisos
+SQL y revisar recuperación, secretos y retención. Las pruebas y la revisión
+estática reducen riesgos; no certifican ausencia total de vulnerabilidades.
+
+## Evidencias, defensa y ZIP
+
+`docs/Evidencias.pdf` se entrega **fuera del ZIP**. Incluye capturas reales,
+códigos HTTP y persistencia, y distingue pruebas locales de proveedores
+simulados. Las herramientas auxiliares de pruebas/PDF quedan fuera del proyecto.
+
+Los commits conservan etapas y están asociados a Mauricio Rivero Mendez. El
+estudiante debe revisar y poder explicar el trabajo realizado con asistencia.
+Para defenderlo: mostrar la web, DTO/controladores, filtro por UsuarioId en el
+servicio, y finalmente índices/restricciones de la migración. Web y API comparten
+las operaciones de biblioteca.
+
+Generar el ZIP del último commit desde la raíz:
 
 ```powershell
-git clone https://github.com/MRM123-byte/BibliotecaMultimedia.git
-cd BibliotecaMultimedia
+git archive --format=zip --prefix=BibliotecaMultimedia/ --output=BibliotecaMultimedia-entrega.zip HEAD BibliotecaMultimedia.Api.csproj BibliotecaMultimedia.slnx global.json dotnet-tools.json Program.cs appsettings.json appsettings.Development.json Controllers DTOs Data Models Infrastructure Properties Services Views wwwroot
 ```
 
-Después de guardar nuevos cambios en Git, actualizar el remoto con `git push`.
-Para generar un ZIP de los archivos del último commit, ejecutar desde la raíz:
+Contiene solo el proyecto y migraciones. README y PDF quedan aparte en GitHub.
+No incluye bin, obj, .vs, .git ni temporales. El historial se revisa en el
+repositorio público.
 
-```powershell
-git archive --format=zip --prefix=BibliotecaMultimedia/ --output=BibliotecaMultimedia-entrega.zip HEAD BibliotecaMultimedia.Api.csproj BibliotecaMultimedia.slnx global.json dotnet-tools.json Program.cs appsettings.json appsettings.Development.json Controllers DTOs Data Models Infrastructure Properties
-```
+## Referencias oficiales
 
-El ZIP contiene una sola carpeta principal con el proyecto y sus migraciones.
-El README y `docs/Evidencias.pdf` se mantienen fuera del ZIP, disponibles en el
-repositorio. Las carpetas bin, obj, .vs, .git y los temporales no se incluyen.
-La base se reconstruye con migraciones y datos de prueba, no mediante un .bak.
-
-## Referencias técnicas
-
-- [Migraciones de EF Core](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/)
-- [Aplicar migraciones](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
-- [Swagger en ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/tutorials/web-api-help-pages-using-swagger?view=aspnetcore-10.0)
+- [Antifalsificación ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0)
+- [Limitación de solicitudes](https://learn.microsoft.com/aspnet/core/performance/rate-limit?view=aspnetcore-10.0)
+- [Migraciones EF Core](https://learn.microsoft.com/ef/core/managing-schemas/migrations/)
+- [Autenticación TMDB](https://developer.themoviedb.org/docs/authentication-application)
+- [Búsqueda de películas](https://developer.themoviedb.org/reference/search-movie)
+- [Búsqueda de series](https://developer.themoviedb.org/reference/search-tv)
+- [Condiciones y atribución TMDB](https://developer.themoviedb.org/docs/faq)
+- [Acceso, límites y atribución RAWG](https://rawg.io/apidocs)
