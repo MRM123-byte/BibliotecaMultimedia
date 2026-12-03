@@ -11,7 +11,12 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
     {
         var status = 500;
         var title = "Ocurrió un error interno. Intenta nuevamente más tarde.";
-        if (exception is DbUpdateException { InnerException: SqlException sql } && sql.Number is 2601 or 2627 or 547)
+        if (exception is BadHttpRequestException solicitud)
+        {
+            status = solicitud.StatusCode;
+            title = status == 413 ? "La solicitud supera el tamaño permitido." : "La solicitud está incompleta o tiene un formato inválido.";
+        }
+        else if (exception is DbUpdateException { InnerException: SqlException sql } && sql.Number is 2601 or 2627 or 547)
         {
             status = 400; title = "La operación viola una relación o una restricción de unicidad. Revisa los datos.";
         }
