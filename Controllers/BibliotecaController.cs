@@ -70,4 +70,3 @@ public class BibliotecaController(BibliotecaMultimedia.Api.Services.BibliotecaSe
         return await biblioteca.EliminarAsync(UsuarioId, id) ? NoContent() : Problem(statusCode: 404, title: "Entrada no encontrada");
     }
 }
-

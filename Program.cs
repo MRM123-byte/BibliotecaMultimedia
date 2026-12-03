@@ -7,12 +7,19 @@ using System.Text.Json.Serialization;
 using BibliotecaMultimedia.Api.Infrastructure;
 using System.Threading.RateLimiting;
 using BibliotecaMultimedia.Api.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 65536);
 builder.Services.AddScoped<BibliotecaService>();
 builder.Services.AddScoped<ProveedorService>();
 builder.Services.AddMemoryCache();
+builder.Services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, options =>
+{
+    options.BearerTokenExpiration = TimeSpan.FromMinutes(15);
+    options.RefreshTokenExpiration = TimeSpan.FromDays(1);
+});
 foreach (var (nombre, url) in new[] { ("TMDB", "https://api.themoviedb.org/3/"), ("RAWG", "https://api.rawg.io/api/") })
     builder.Services.AddHttpClient(nombre, client =>
     {
@@ -34,6 +41,12 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
+    options.OnRejected = async (context, ct) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        await context.HttpContext.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails
+        { Status = 429, Title = "Demasiadas solicitudes. Espera un minuto y vuelve a intentarlo." }, ct);
+    };
     options.AddPolicy("Proveedores", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new FixedWindowRateLimiterOptions
         { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -115,8 +128,15 @@ app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapGroup("/api/auth").WithTags("Autenticacion").RequireRateLimiting("Acceso").MapIdentityApi<Usuario>();
+var identidad = app.MapGroup("/api/auth").WithTags("Autenticacion").RequireRateLimiting("Acceso");
+identidad.AddEndpointFilter(async (context, next) =>
+{
+    if (context.HttpContext.Request.Path.StartsWithSegments("/api/auth/manage") &&
+        !(await context.HttpContext.AuthenticateAsync(IdentityConstants.BearerScheme)).Succeeded)
+        return Results.Unauthorized();
+    return await next(context);
+});
+identidad.MapIdentityApi<Usuario>();
 app.MapControllers();
 app.MapControllerRoute("web", "{controller=Inicio}/{action=Index}/{id?}");
 app.Run();
-

@@ -32,7 +32,12 @@ public static class DatosPrueba
         var ejemplos = new[]{
             ("Viaje al faro (demostración)",TipoContenido.Pelicula,false,"TMDB","movie","demo-pelicula","AVENTURA"),
             ("Guardianes del cielo (demostración)",TipoContenido.Serie,true,"TMDB","tv","demo-serie","ANIMACION"),
-            ("Ciudad de papel (demostración)",TipoContenido.Videojuego,false,"RAWG","game","demo-juego","ESTRATEGIA")};
+            ("Ciudad de papel (demostración)",TipoContenido.Videojuego,false,"RAWG","game","demo-juego","ESTRATEGIA"),
+            ("El último observatorio",TipoContenido.Pelicula,false,"TMDB","movie","demo-observatorio","AVENTURA"),
+            ("Cartas desde el invierno",TipoContenido.Serie,false,"TMDB","tv","demo-cartas","AVENTURA"),
+            ("La estación de las nubes",TipoContenido.Pelicula,true,"TMDB","movie","demo-nubes","ANIMACION"),
+            ("Archipiélago: un nuevo comienzo",TipoContenido.Videojuego,false,"RAWG","game","demo-archipielago","ESTRATEGIA"),
+            ("El mapa de los recuerdos",TipoContenido.Serie,true,"TMDB","tv","demo-recuerdos","ANIMACION")};
         foreach (var (titulo, tipo, anime, proveedor, recurso, id, genero) in ejemplos)
         {
             if (await db.ReferenciasExternas.AnyAsync(r => r.Proveedor == proveedor && r.TipoRecurso == recurso && r.IdExterno == id)) continue;
@@ -42,6 +47,7 @@ public static class DatosPrueba
                 TipoContenido = tipo,
                 EsAnime = anime,
                 Descripcion = "Dato ficticio para pruebas académicas. No procede de una API externa.",
+                FechaLanzamiento = new DateOnly(2025, 6, 15),
                 Generos = [new() { GeneroId = generos[genero].GeneroId }],
                 Referencias = [new() { Proveedor = proveedor, TipoRecurso = recurso, IdExterno = id }]
             });
