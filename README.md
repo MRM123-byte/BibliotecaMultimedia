@@ -276,8 +276,8 @@ Este flujo web no modifica los endpoints auxiliares de correo de Identity API.
 
 ### Fichas ampliadas y géneros
 
-La ficha sigue este orden: datos principales; sinopsis y tráiler; reparto/equipo;
-galería; biblioteca personal; opiniones; obras relacionadas. Los datos ausentes
+La ficha sigue este orden: datos principales; sinopsis y tráiler; biblioteca personal;
+reparto/equipo; galería; opiniones; obras relacionadas. Los datos ausentes
 se identifican como no disponibles. La información ampliada se consulta al proveedor
 y se conserva en memoria durante 30 minutos (un minuto si hubo fallos); no modifica
 las tablas ni requiere otra migración. SQL Server mantiene la ficha mínima y los

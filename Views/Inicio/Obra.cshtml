@@ -19,6 +19,25 @@
             { <p class="source">Fuente: <a href="@(referencia.Proveedor == "TMDB" ? $"https://www.themoviedb.org/{referencia.TipoRecurso}/{externo}" : $"https://rawg.io/games/{externo}")" rel="noreferrer">@referencia.Proveedor ↗</a></p> }
             else { <p class="source">Ficha de demostración · datos ficticios</p> }
         }
+<section class="detail-section" id="tu-biblioteca">
+    <h2>Tu biblioteca</h2>
+    @if (User.Identity?.IsAuthenticated != true)
+    { <div class="panel"><h2>Tu opinión también cuenta.</h2><p>Guarda esta obra, registra tu progreso y escribe una reseña con publicación opcional.</p><a class="button" href="/cuenta/ingresar?returnUrl=/obra/@c.ContenidoId">Ingresar para añadir</a></div> }
+    else if (Model.Entrada is null)
+    { <form asp-action="Agregar" method="post"><input type="hidden" name="contenidoId" value="@c.ContenidoId" /><label for="estado-inicial">Estado inicial</label><select id="estado-inicial" name="Estado">@foreach (var estado in Enum.GetValues<EstadoConsumo>()) { <option value="@estado">@Etiquetas.Estado(estado)</option> }</select><button class="button" type="submit">＋ Añadir a mi biblioteca</button><p class="hint">Elige cómo vas con esta obra. Después puedes cambiar el estado, puntuarla y escribir una reseña.</p></form> }
+    else
+    {
+        <section class="panel"><p class="eyebrow">TU ESPACIO PERSONAL</p><h2>En tu biblioteca</h2>
+        <form asp-action="Guardar" asp-route-id="@Model.Entrada.EntradaBibliotecaId" method="post" class="edit-form" data-unsaved>
+        <div asp-validation-summary="All" class="validation" role="alert"></div>
+        <div class="form-row"><div><label for="estado">Estado</label><select id="estado" name="Estado">@foreach (var estado in Enum.GetValues<EstadoConsumo>()) { <option value="@estado" selected="@(estado == Model.Entrada.Estado)">@Etiquetas.Estado(estado)</option> }</select></div><div><label for="puntuacion">Tu puntuación</label><select id="puntuacion" name="Puntuacion"><option value="">Sin puntuar</option>@for (var i=1;i<=10;i++) { <option value="@i" selected="@(Model.Entrada.Puntuacion == i)">@i / 10</option> }</select></div></div>
+        <label for="resena">Tu opinión</label><textarea id="resena" name="Resena" rows="5" maxlength="4000" placeholder="¿Qué te dejó esta historia?">@Model.Entrada.Resena</textarea><div class="review-visibility"><input type="checkbox" id="resenaPublica" name="ResenaPublica" value="true" checked="@Model.Entrada.ResenaPublica" /><label for="resenaPublica">Publicar mi opinión y puntuación en la ficha de la obra</label></div><input type="hidden" name="ResenaPublica" value="false" /><p class="hint">Opcional. Sin marcar, solo tú las ves. Al publicar no mostramos tu correo ni tu estado. Desmarca para volver a hacerla privada o borra el texto para eliminarla.</p><button type="submit" class="button">Guardar cambios</button>
+        </form>
+        <form asp-action="Retirar" asp-route-id="@Model.Entrada.EntradaBibliotecaId" method="post" class="remove-form" data-confirm="¿Retirar esta obra de tu biblioteca? Se eliminarán tu puntuación y reseña."><button type="submit" class="danger-link">Retirar de mi biblioteca</button></form>
+        </section>
+    }
+
+</section>
     </section>
 </div>
 <section class="detail-section" id="equipo">
@@ -41,25 +60,6 @@
     <h2>Galería</h2>
     @if (f.Imagenes.Count == 0) { <p class="hint">No hay imágenes adicionales disponibles.</p> }
     else { <p class="hint">Selecciona una imagen para verla ampliada en otra pestaña.</p><div class="gallery-grid">@for (var i = 0; i < f.Imagenes.Count; i++) { <a href="@f.Imagenes[i]" target="_blank" rel="noopener noreferrer"><img src="@f.Imagenes[i]" alt="Imagen @(i + 1) de @c.Titulo" loading="lazy" referrerpolicy="no-referrer" /></a> }</div> }
-</section>
-<section class="detail-section" id="tu-biblioteca">
-    <h2>Tu biblioteca</h2>
-    @if (User.Identity?.IsAuthenticated != true)
-    { <div class="panel"><h2>Tu opinión también cuenta.</h2><p>Guarda esta obra, registra tu progreso y escribe una reseña con publicación opcional.</p><a class="button" href="/cuenta/ingresar?returnUrl=/obra/@c.ContenidoId">Ingresar para añadir</a></div> }
-    else if (Model.Entrada is null)
-    { <form asp-action="Agregar" method="post"><input type="hidden" name="contenidoId" value="@c.ContenidoId" /><label for="estado-inicial">Estado inicial</label><select id="estado-inicial" name="Estado">@foreach (var estado in Enum.GetValues<EstadoConsumo>()) { <option value="@estado">@Etiquetas.Estado(estado)</option> }</select><button class="button" type="submit">＋ Añadir a mi biblioteca</button><p class="hint">Elige cómo vas con esta obra. Después puedes cambiar el estado, puntuarla y escribir una reseña.</p></form> }
-    else
-    {
-        <section class="panel"><p class="eyebrow">TU ESPACIO PERSONAL</p><h2>En tu biblioteca</h2>
-        <form asp-action="Guardar" asp-route-id="@Model.Entrada.EntradaBibliotecaId" method="post" class="edit-form" data-unsaved>
-        <div asp-validation-summary="All" class="validation" role="alert"></div>
-        <div class="form-row"><div><label for="estado">Estado</label><select id="estado" name="Estado">@foreach (var estado in Enum.GetValues<EstadoConsumo>()) { <option value="@estado" selected="@(estado == Model.Entrada.Estado)">@Etiquetas.Estado(estado)</option> }</select></div><div><label for="puntuacion">Tu puntuación</label><select id="puntuacion" name="Puntuacion"><option value="">Sin puntuar</option>@for (var i=1;i<=10;i++) { <option value="@i" selected="@(Model.Entrada.Puntuacion == i)">@i / 10</option> }</select></div></div>
-        <label for="resena">Tu opinión</label><textarea id="resena" name="Resena" rows="5" maxlength="4000" placeholder="¿Qué te dejó esta historia?">@Model.Entrada.Resena</textarea><div class="review-visibility"><input type="checkbox" id="resenaPublica" name="ResenaPublica" value="true" checked="@Model.Entrada.ResenaPublica" /><label for="resenaPublica">Publicar mi opinión y puntuación en la ficha de la obra</label></div><input type="hidden" name="ResenaPublica" value="false" /><p class="hint">Opcional. Sin marcar, solo tú las ves. Al publicar no mostramos tu correo ni tu estado. Desmarca para volver a hacerla privada o borra el texto para eliminarla.</p><button type="submit" class="button">Guardar cambios</button>
-        </form>
-        <form asp-action="Retirar" asp-route-id="@Model.Entrada.EntradaBibliotecaId" method="post" class="remove-form" data-confirm="¿Retirar esta obra de tu biblioteca? Se eliminarán tu puntuación y reseña."><button type="submit" class="danger-link">Retirar de mi biblioteca</button></form>
-        </section>
-    }
-
 </section>
 <section class="public-reviews" aria-labelledby="opiniones-titulo" id="opiniones">
     <h2 id="opiniones-titulo">Opiniones de la comunidad</h2>
