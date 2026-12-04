@@ -27,17 +27,6 @@ foreach (var (nombre, url) in new[] { ("TMDB", "https://api.themoviedb.org/3/"),
         client.Timeout = TimeSpan.FromSeconds(8);
         client.MaxResponseContentBufferSize = 2 * 1024 * 1024;
     }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false }).RemoveAllLoggers();
-builder.Services.ConfigureApplicationCookie(options =>
-{
-    options.LoginPath = "/cuenta/ingresar";
-    options.AccessDeniedPath = "/cuenta/denegado";
-    options.Cookie.Name = "Biblioteca.Sesion";
-    options.Cookie.HttpOnly = true;
-    options.Cookie.SameSite = SameSiteMode.Lax;
-    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
-    options.ExpireTimeSpan = TimeSpan.FromHours(2);
-    options.SlidingExpiration = false;
-});
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
@@ -65,6 +54,17 @@ builder.Services.AddIdentityApiEndpoints<Usuario>(options =>
     options.Password.RequiredLength = 8;
     options.Lockout.MaxFailedAccessAttempts = 5;
 }).AddRoles<IdentityRole>().AddEntityFrameworkStores<BibliotecaDbContext>();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/cuenta/ingresar";
+    options.AccessDeniedPath = "/cuenta/denegado";
+    options.Cookie.Name = "Biblioteca.Sesion";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromHours(2);
+    options.SlidingExpiration = false;
+});
 builder.Services.AddAuthorization(options => { options.AddPolicy("UsuarioWeb", policy => policy.AddAuthenticationSchemes(IdentityConstants.ApplicationScheme).RequireAuthenticatedUser()); options.AddPolicy("UsuarioApi", policy =>
     policy.AddAuthenticationSchemes(IdentityConstants.BearerScheme).RequireAuthenticatedUser()); });
 builder.Services.AddControllersWithViews().AddJsonOptions(options =>
