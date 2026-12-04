@@ -36,9 +36,9 @@ public class ProveedorService(IHttpClientFactory clientes, IConfiguration config
         }
         else
         {
-            if (categoria is null or "" or "peliculas") fuentes.Add(("movie", "trending/movie/week?language=es-ES", "Películas esta semana", "Tendencias semanales de TMDB.", categoria == "peliculas" ? 12 : 4));
-            if (categoria is null or "" or "series") fuentes.Add(("tv", "trending/tv/week?language=es-ES", "Series esta semana", "Tendencias semanales de TMDB.", categoria == "series" ? 12 : 4));
-            if (categoria is null or "" or "videojuegos") fuentes.Add(("game", $"games?dates={desde},{hasta}&ordering=-added&page_size=12", "Videojuegos recientes destacados", $"RAWG · lanzados en los últimos {meses} meses, ordenados por incorporaciones a bibliotecas de sus usuarios.", categoria == "videojuegos" ? 12 : 4));
+            if (categoria is null or "" or "peliculas") fuentes.Add(("movie", "trending/movie/week?language=es-ES", "Películas esta semana", "Tendencias semanales de TMDB.", categoria == "peliculas" ? 12 : 8));
+            if (categoria is null or "" or "series") fuentes.Add(("tv", "trending/tv/week?language=es-ES", "Series esta semana", "Tendencias semanales de TMDB.", categoria == "series" ? 12 : 8));
+            if (categoria is null or "" or "videojuegos") fuentes.Add(("game", $"games?dates={desde},{hasta}&ordering=-added&page_size=12", "Videojuegos recientes destacados", $"RAWG · lanzados en los últimos {meses} meses, ordenados por incorporaciones a bibliotecas de sus usuarios.", categoria == "videojuegos" ? 12 : 8));
         }
         var grupos = new List<GrupoPopularesDto>();
         foreach (var fuente in fuentes)

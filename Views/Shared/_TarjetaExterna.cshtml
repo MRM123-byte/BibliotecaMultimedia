@@ -4,7 +4,7 @@
     var proveedor = Model.Recurso == "game" ? "RAWG" : "TMDB";
 }
 <article class="external-card">
-    <div class="poster">
+    <div class="poster @(Model.Recurso == "game" ? "poster-videojuego" : "")">
         <div class="poster-art" aria-hidden="true"><span>✦</span></div>
         @if (Model.ImagenUrl is not null)
         {

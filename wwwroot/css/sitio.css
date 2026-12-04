@@ -767,3 +767,4 @@ inset:0;
 .library-review .review-text { max-height: 12rem; overflow-y: auto; font-size: .9rem; }
 .public-reviews { margin: 2.5rem 0; }
 .public-review { margin: 1rem 0; }
+.poster-videojuego { aspect-ratio: 16 / 9; }
