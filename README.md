@@ -116,6 +116,24 @@ Development. Swagger solo se habilita en ese entorno.
 
 ## Conectar TMDB y RAWG
 
+La portada muestra tendencias semanales de películas y series de TMDB, y juegos
+de los últimos 12 meses ordenados por incorporaciones a bibliotecas de RAWG.
+No representa un ranking de jugadores activos. «Catálogo guardado» permite
+consultar las fichas que ya están en SQL Server, incluidas las de demostración.
+
+La búsqueda principal consulta películas, series y videojuegos en los proveedores,
+aunque la obra no esté guardada. Requiere ingresar y muestra hasta 20 resultados
+por tipo; se puede precisar el título o seleccionar un tipo. Anime se busca entre
+películas y series. «Guardar y ver ficha» importa la selección; después se añade
+a la biblioteca personal. Navegar por populares no llena automáticamente la base.
+La cobertura depende de TMDB/RAWG: una obra ausente de ambos no aparecerá.
+
+En `appsettings.json`, `Descubrimiento:CacheMinutos` controla la caché de destacados
+(15 minutos por defecto; rango 1–60) y `Descubrimiento:JuegosMeses` su ventana de
+lanzamientos (12 meses; rango 1–24). Se actualiza al consultar tras vencer la caché.
+Si falla un proveedor, se muestra un aviso y sigue disponible el catálogo local.
+La búsqueda «Todos» pertenece a la web; en Swagger se consulta cada recurso por separado.
+
 Las consultas salen del backend, sin enviar claves al navegador. Obtener acceso
 desde [TMDB](https://developer.themoviedb.org/docs/getting-started) y
 [RAWG](https://rawg.io/apidocs), aceptando sus condiciones con la cuenta propia.
@@ -308,5 +326,9 @@ repositorio público.
 - [Autenticación TMDB](https://developer.themoviedb.org/docs/authentication-application)
 - [Búsqueda de películas](https://developer.themoviedb.org/reference/search-movie)
 - [Búsqueda de series](https://developer.themoviedb.org/reference/search-tv)
+- [Tendencias de películas](https://developer.themoviedb.org/reference/trending-movies)
+- [Tendencias de series](https://developer.themoviedb.org/reference/trending-tv)
+- [Filtros de descubrimiento](https://developer.themoviedb.org/reference/discover-tv)
+- [Esquema oficial RAWG: fechas y ordenación](https://api.rawg.io/docs/?format=openapi)
 - [Condiciones y atribución TMDB](https://developer.themoviedb.org/docs/faq)
 - [Acceso, límites y atribución RAWG](https://rawg.io/apidocs)

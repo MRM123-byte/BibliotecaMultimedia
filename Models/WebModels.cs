@@ -13,6 +13,8 @@ public class AccesoModel
 
 public class CatalogoModel
 {
+    public bool MostrarPopulares { get; set; }
+    public IReadOnlyList<BibliotecaMultimedia.Api.DTOs.GrupoPopularesDto> Grupos { get; set; } = [];
     public List<Contenido> Contenidos { get; set; } = [];
     public string? Buscar { get; set; }
     public string? Categoria { get; set; }

@@ -5,16 +5,72 @@
     <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="hero-symbol">b<span>✦</span></div><span class="floating-tag tag-one">VER · JUGAR · RECORDAR</span><span class="floating-tag tag-two">Tu colección, a tu manera.</span></div>
 </section>
 <section class="catalogue">
-<div class="section-heading"><div><p class="eyebrow">ENCUENTRA TU SIGUIENTE FAVORITO</p><h2>Explora el catálogo</h2></div><span class="count">@Model.Total obras</span></div>
-<form method="get" action="/" class="search-form"><label class="sr-only" for="buscar">Buscar título</label><input id="buscar" name="buscar" value="@Model.Buscar" maxlength="100" placeholder="Busca una película, serie o videojuego…" /><input type="hidden" name="categoria" value="@Model.Categoria" /><button type="submit" class="button">Buscar</button></form>
-<nav class="tabs" aria-label="Categorías">
-@foreach (var (valor, nombre) in new[] { ("", "Todo"), ("peliculas", "Películas"), ("series", "Series"), ("anime", "Anime"), ("videojuegos", "Videojuegos") })
-{ <a class="@(string.Equals(Model.Categoria ?? "", valor) ? "active" : "")" href="@Url.Action("Index", new { categoria = valor, buscar = Model.Buscar })">@nombre</a> }
-</nav>
-@if (Model.Contenidos.Count == 0)
-{ <div class="empty"><span>⌕</span><h3>No encontramos esa historia</h3><p>Prueba con otro título o explora todas las categorías.</p><a class="button secondary" href="/">Ver catálogo</a></div> }
-else
-{ <div class="grid">@foreach (var c in Model.Contenidos) { <partial name="_Tarjeta" model="c" /> }</div> }
-<div class="pagination">@if (Model.Pagina > 1) { <a class="button secondary" href="@Url.Action("Index",new { buscar=Model.Buscar,categoria=Model.Categoria,pagina=Model.Pagina-1 })">← Anterior</a> }<span>Página @Model.Pagina de @Model.Paginas</span>@if (Model.Pagina < Model.Paginas) { <a class="button secondary" href="@Url.Action("Index",new { buscar=Model.Buscar,categoria=Model.Categoria,pagina=Model.Pagina+1 })">Siguiente →</a> }</div>
-<div class="catalogue-note"><p>¿No está la obra que buscas?</p><a href="/descubrir">Buscar en TMDB y RAWG →</a></div>
+    <div class="section-heading">
+        <div><p class="eyebrow">ENCUENTRA TU SIGUIENTE FAVORITO</p><h2>@(Model.MostrarPopulares ? "Tendencias y destacados" : "Catálogo guardado")</h2></div>
+        @if (!Model.MostrarPopulares) { <span class="count">@Model.Total obras</span> }
+    </div>
+    <form method="get" action="/descubrir" class="search-form">
+        <label class="sr-only" for="buscar-externo">Buscar en TMDB y RAWG</label>
+        <input id="buscar-externo" name="buscar" maxlength="100" required placeholder="Busca cualquier película, serie, anime o videojuego…" />
+        <input type="hidden" name="recurso" value="todos" />
+        <button type="submit" class="button">Buscar</button>
+    </form>
+    <p class="hint">La búsqueda consulta TMDB y RAWG, aunque la obra todavía no esté guardada aquí.</p>
+    <nav class="tabs" aria-label="Origen del catálogo">
+        <a class="@(Model.MostrarPopulares ? "active" : "")" href="@Url.Action("Index", new { categoria = Model.Categoria })">Populares ahora</a>
+        <a class="@(!Model.MostrarPopulares ? "active" : "")" href="@Url.Action("Index", new { vista = "local", categoria = Model.Categoria })">Catálogo guardado</a>
+    </nav>
+    <nav class="tabs" aria-label="Categorías">
+        @foreach (var (valor, nombre) in new[] { ("", "Todo"), ("peliculas", "Películas"), ("series", "Series"), ("anime", "Anime"), ("videojuegos", "Videojuegos") })
+        {
+            <a class="@(string.Equals(Model.Categoria ?? "", valor) ? "active" : "")" href="@Url.Action("Index", new { categoria = valor, vista = Model.MostrarPopulares ? "populares" : "local", buscar = Model.Buscar })">@nombre</a>
+        }
+    </nav>
+    @if (Model.MostrarPopulares)
+    {
+        @foreach (var grupo in Model.Grupos)
+        {
+            <section class="popular-group">
+                <h3>@grupo.Titulo</h3>
+                <p class="hint">@grupo.Descripcion</p>
+                @if (grupo.Aviso is not null)
+                {
+                    <div class="notice">@grupo.Aviso <a href="/?vista=local">Ver catálogo guardado →</a></div>
+                }
+                else if (grupo.Obras.Count == 0)
+                {
+                    <p class="hint">No hay resultados disponibles en esta selección.</p>
+                }
+                else
+                {
+                    <div class="grid">@foreach (var obra in grupo.Obras) { <partial name="_TarjetaExterna" model="obra" /> }</div>
+                }
+            </section>
+        }
+        <p class="hint">Las selecciones se actualizan periódicamente. Guardar una ficha la incorpora al catálogo; después puedes añadirla a tu biblioteca personal.</p>
+    }
+    else
+    {
+        <form method="get" action="/" class="search-form">
+            <label class="sr-only" for="buscar-local">Filtrar catálogo guardado</label>
+            <input id="buscar-local" name="buscar" value="@Model.Buscar" maxlength="100" placeholder="Filtrar solo las fichas guardadas…" />
+            <input type="hidden" name="vista" value="local" />
+            <input type="hidden" name="categoria" value="@Model.Categoria" />
+            <button type="submit" class="button secondary">Filtrar</button>
+        </form>
+        @if (Model.Contenidos.Count == 0)
+        {
+            <div class="empty"><h3>No hay fichas guardadas con ese título</h3><p>Usa el buscador de arriba para consultar los proveedores.</p></div>
+        }
+        else
+        {
+            <div class="grid">@foreach (var c in Model.Contenidos) { <partial name="_Tarjeta" model="c" /> }</div>
+        }
+        <div class="pagination">
+            @if (Model.Pagina > 1) { <a class="button secondary" href="@Url.Action("Index", new { vista = "local", buscar = Model.Buscar, categoria = Model.Categoria, pagina = Model.Pagina - 1 })">← Anterior</a> }
+            <span>Página @Model.Pagina de @Model.Paginas</span>
+            @if (Model.Pagina < Model.Paginas) { <a class="button secondary" href="@Url.Action("Index", new { vista = "local", buscar = Model.Buscar, categoria = Model.Categoria, pagina = Model.Pagina + 1 })">Siguiente →</a> }
+        </div>
+    }
+    <div class="catalogue-note"><p>¿Buscas una obra en particular?</p><a href="/descubrir">Buscar en TMDB y RAWG →</a></div>
 </section>

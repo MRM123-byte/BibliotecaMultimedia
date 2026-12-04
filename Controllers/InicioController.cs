@@ -13,15 +13,18 @@ namespace BibliotecaMultimedia.Api.Controllers;
 [ApiExplorerSettings(IgnoreApi = true)]
 [AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class InicioController(BibliotecaDbContext db, BibliotecaService biblioteca) : Controller
+public class InicioController(BibliotecaDbContext db, BibliotecaService biblioteca, ProveedorService proveedores) : Controller
 {
     private string UsuarioId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     [HttpGet("/")]
-    public async Task<IActionResult> Index(string? buscar, string? categoria, int pagina = 1)
+    public async Task<IActionResult> Index(string? buscar, string? categoria, int pagina = 1, string vista = "populares", CancellationToken ct = default)
     {
         buscar = buscar?.Trim();
         if (buscar?.Length > 100 || pagina < 1 || pagina > 1000000) return BadRequest();
+        if (categoria is not (null or "" or "peliculas" or "series" or "anime" or "videojuegos")) return BadRequest();
+        if (vista != "local" && string.IsNullOrEmpty(buscar))
+            return View(new CatalogoModel { MostrarPopulares = true, Categoria = categoria, Grupos = await proveedores.PopularesAsync(categoria, ct) });
         var consulta = Categoria(db.Contenidos.AsNoTracking(), categoria);
         if (!string.IsNullOrEmpty(buscar)) consulta = consulta.Where(c => c.Titulo.Contains(buscar));
         return View(new CatalogoModel

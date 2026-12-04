@@ -11,13 +11,33 @@ namespace BibliotecaMultimedia.Api.Controllers;
 public class DescubrirController(ProveedorService proveedores) : Controller
 {
     [HttpGet("descubrir")]
-    public async Task<IActionResult> Index(string? buscar, string recurso = "movie", bool soloAnime = false, CancellationToken ct = default)
+    public async Task<IActionResult> Index(string? buscar, string recurso = "todos", bool soloAnime = false, CancellationToken ct = default)
     {
+        if (buscar?.Length > 100 || recurso is not ("todos" or "movie" or "tv" or "game")) return BadRequest();
         var model = new DescubrirModel { Buscar = buscar, Recurso = recurso, SoloAnime = soloAnime, TmdbDisponible = proveedores.TmdbDisponible, RawgDisponible = proveedores.RawgDisponible };
         if (!string.IsNullOrWhiteSpace(buscar))
         {
-            try { model.Resultados = await proveedores.BuscarAsync(recurso, buscar, soloAnime, ct); }
-            catch (ProveedorException ex) { model.Error = ex.Message; Response.StatusCode = ex.Estado; }
+            if (recurso == "todos")
+            {
+                var obras = new List<ResultadoExterno>();
+                var errores = new List<string>();
+                foreach (var tipo in soloAnime ? new[] { "movie", "tv" } : new[] { "movie", "tv", "game" })
+                {
+                    try { obras.AddRange(await proveedores.BuscarAsync(tipo, buscar, soloAnime, ct)); }
+                    catch (ProveedorException ex) { errores.Add($"{(tipo == "game" ? "RAWG" : "TMDB")}: {ex.Message}"); }
+                }
+                model.Resultados = obras;
+                if (errores.Count > 0)
+                {
+                    model.Error = string.Join(" ", errores.Distinct());
+                    if (obras.Count == 0) Response.StatusCode = 503;
+                }
+            }
+            else
+            {
+                try { model.Resultados = await proveedores.BuscarAsync(recurso, buscar, soloAnime, ct); }
+                catch (ProveedorException ex) { model.Error = ex.Message; Response.StatusCode = ex.Estado; }
+            }
         }
         return View(model);
     }

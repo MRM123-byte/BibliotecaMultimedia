@@ -10,10 +10,11 @@ public class ImportarDto
 }
 
 public record ResultadoExterno(int IdExterno, string Recurso, string Titulo, string? ImagenUrl, DateOnly? Fecha, bool? EsAnime);
+public record GrupoPopularesDto(string Titulo, string Descripcion, IReadOnlyList<ResultadoExterno> Obras, string? Aviso = null);
 public class DescubrirModel
 {
     public string? Buscar { get; set; }
-    public string Recurso { get; set; } = "movie";
+    public string Recurso { get; set; } = "todos";
     public bool SoloAnime { get; set; }
     public bool TmdbDisponible { get; set; }
     public bool RawgDisponible { get; set; }

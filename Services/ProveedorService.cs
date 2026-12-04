@@ -17,8 +17,64 @@ public class ProveedorException(string mensaje, int estado = 503) : Exception(me
 
 public class ProveedorService(IHttpClientFactory clientes, IConfiguration config, BibliotecaDbContext db, IMemoryCache cache)
 {
+    private static readonly SemaphoreSlim popularesLock = new(1, 1);
     public bool TmdbDisponible => !string.IsNullOrWhiteSpace(config["Proveedores:TmdbToken"]);
     public bool RawgDisponible => !string.IsNullOrWhiteSpace(config["Proveedores:RawgKey"]);
+
+    public async Task<IReadOnlyList<GrupoPopularesDto>> PopularesAsync(string? categoria, CancellationToken ct)
+    {
+        var meses = Math.Clamp(config.GetValue("Descubrimiento:JuegosMeses", 12), 1, 24);
+        var hoy = DateTime.UtcNow.Date;
+        var desde = hoy.AddMonths(-meses).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var hasta = hoy.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var fuentes = new List<(string Recurso, string Ruta, string Titulo, string Descripcion, int Cantidad)>();
+        if (categoria == "anime")
+        {
+            foreach (var recurso in new[] { "movie", "tv" })
+                fuentes.Add((recurso, $"discover/{recurso}?with_genres=16&with_original_language=ja&sort_by=popularity.desc&include_adult=false&language=es-ES&page=1",
+                    recurso == "movie" ? "Películas de anime populares" : "Series de anime populares", "TMDB · popularidad actual; animación en japonés como aproximación al anime.", 6));
+        }
+        else
+        {
+            if (categoria is null or "" or "peliculas") fuentes.Add(("movie", "trending/movie/week?language=es-ES", "Películas esta semana", "Tendencias semanales de TMDB.", categoria == "peliculas" ? 12 : 4));
+            if (categoria is null or "" or "series") fuentes.Add(("tv", "trending/tv/week?language=es-ES", "Series esta semana", "Tendencias semanales de TMDB.", categoria == "series" ? 12 : 4));
+            if (categoria is null or "" or "videojuegos") fuentes.Add(("game", $"games?dates={desde},{hasta}&ordering=-added&page_size=12", "Videojuegos recientes destacados", $"RAWG · lanzados en los últimos {meses} meses, ordenados por incorporaciones a bibliotecas de sus usuarios.", categoria == "videojuegos" ? 12 : 4));
+        }
+        var grupos = new List<GrupoPopularesDto>();
+        foreach (var fuente in fuentes)
+        {
+            var clave = "populares:" + fuente.Ruta;
+            await popularesLock.WaitAsync(ct);
+            try
+            {
+                if (!cache.TryGetValue(clave, out GrupoPopularesDto? grupo))
+                {
+                    try
+                    {
+                        using var json = await ConsultarAsync(fuente.Recurso, fuente.Ruta, ct);
+                        var obras = new List<ResultadoExterno>();
+                        if (json.RootElement.TryGetProperty("results", out var lista) && lista.ValueKind == JsonValueKind.Array)
+                            foreach (var item in lista.EnumerateArray().Take(20))
+                            {
+                                if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("id", out var id) || !id.TryGetInt32(out var numero) || numero <= 0) continue;
+                                if (item.TryGetProperty("adult", out var adulto) && adulto.ValueKind == JsonValueKind.True) continue;
+                                obras.Add(new(numero, fuente.Recurso, Limitar(Texto(item, fuente.Recurso == "movie" ? "title" : "name"), 500) ?? "Sin título", Imagen(item, fuente.Recurso), Fecha(item, fuente.Recurso), EsAnime(item, fuente.Recurso)));
+                            }
+                        grupo = new(fuente.Titulo, fuente.Descripcion, obras);
+                        cache.Set(clave, grupo, TimeSpan.FromMinutes(Math.Clamp(config.GetValue("Descubrimiento:CacheMinutos", 15), 1, 60)));
+                    }
+                    catch (ProveedorException ex)
+                    {
+                        grupo = new(fuente.Titulo, fuente.Descripcion, [], ex.Message);
+                        cache.Set(clave, grupo, TimeSpan.FromMinutes(1));
+                    }
+                }
+                grupos.Add(grupo! with { Obras = grupo!.Obras.Take(fuente.Cantidad).ToList() });
+            }
+            finally { popularesLock.Release(); }
+        }
+        return grupos;
+    }
 
     public async Task<IReadOnlyList<ResultadoExterno>> BuscarAsync(string recurso, string texto, bool soloAnime, CancellationToken ct)
     {
