@@ -274,6 +274,55 @@ Este flujo web no modifica los endpoints auxiliares de correo de Identity API.
 
 ## API y recorrido de evaluación
 
+### Fichas ampliadas y géneros
+
+La ficha sigue este orden: datos principales; sinopsis y tráiler; reparto/equipo;
+galería; biblioteca personal; opiniones; obras relacionadas. Los datos ausentes
+se identifican como no disponibles. La información ampliada se consulta al proveedor
+y se conserva en memoria durante 30 minutos (un minuto si hubo fallos); no modifica
+las tablas ni requiere otra migración. SQL Server mantiene la ficha mínima y los
+datos personales. El catálogo y la sinopsis guardados siguen disponibles sin conexión
+al proveedor. Los géneros también recurren a las fichas locales si falla la consulta.
+
+TMDB proporciona duración o temporadas/episodios, estado de producción, valoración,
+clasificación por edad, compañías, dirección, guion, reparto, tráiler y galería.
+Se muestran hasta ocho personas, seis imágenes y ocho obras relacionadas. En series
+se consultan los créditos de la última temporada, indicándolo en pantalla. En anime,
+las voces son las registradas por TMDB: no se garantiza cobertura de doblajes. Las
+compañías se presentan como productoras, sin atribuirles automáticamente la animación.
+La certificación se busca primero en Bolivia, luego España, Estados Unidos y otros
+países disponibles, siempre mostrando el código del país y sin convertir edades.
+La valoración externa se distingue de la puntuación personal.
+
+El tráiler de TMDB abre YouTube en otra pestaña; se prefieren los marcados oficiales
+y, dentro de esa prioridad, español. Solo se aceptan identificadores de vídeo válidos.
+Las imágenes abren una versión ampliada en otra pestaña. No se descarga ni reproduce
+la obra completa. Las imágenes de TMDB y RAWG se restringen a sus CDN conocidos.
+
+RAWG usa únicamente detalle, capturas y listado por género: desarrolladora, editora,
+plataformas, ESRB, valoración y Metacritic cuando existen. No se invocan sus rutas
+de vídeos, tiendas ni recomendaciones de pago. «Más de este género» consulta juegos
+con el primer género informado, ordenados por incorporaciones a bibliotecas. No es
+una recomendación personalizada. TMDB utiliza recomendaciones, y recurre al género
+cuando no hay resultados; la obra actual se excluye en ambos casos.
+
+Pulsar un género abre `/genero/{id}?recurso=movie|tv|game&pagina=1`. El ID de la ruta
+es local y se resuelve a su código externo guardado. Se conserva el tipo de la ficha
+de origen: Drama de una película lista películas; el de una serie lista series.
+Los géneros de ambos proveedores no se mezclan automáticamente. Los resultados se
+paginan y las fichas externas se importan solo al elegir «Guardar y ver ficha».
+
+Swagger incluye GET `/api/contenidos/{id}/ficha`, público y con límite de solicitudes.
+Devuelve los datos ampliados y avisos por fallos parciales; 404 si la obra local no
+existe. Las credenciales no se envían al navegador. La página de detalle y la de
+géneros también tienen el límite de proveedores. Las rutas externas se construyen
+con recursos e identificadores validados, sin aceptar destinos arbitrarios.
+
+Validación: 26 comprobaciones con películas, series, anime y juegos reales; 16 de
+datos incompletos, URLs, caché y errores simulados; y 3 sin credenciales, comprobando
+la continuidad de la ficha y el catálogo local. Las pruebas no alteran las bibliotecas
+de los usuarios existentes. RAWG gratuito conserva sus límites de uso y atribución.
+
 La web usa cookie HttpOnly y protección antifalsificación. La API usa Bearer;
 una cookie web no autoriza el acceso a sus datos privados.
 
@@ -428,6 +477,10 @@ repositorio público.
 - [Búsqueda de series](https://developer.themoviedb.org/reference/search-tv)
 - [Tendencias de películas](https://developer.themoviedb.org/reference/trending-movies)
 - [Tendencias de series](https://developer.themoviedb.org/reference/trending-tv)
+- [Consultas ampliadas TMDB](https://developer.themoviedb.org/docs/append-to-response)
+- [Créditos de la última temporada](https://developer.themoviedb.org/reference/tv-series-credits)
+- [Clasificaciones de películas](https://developer.themoviedb.org/reference/movie-release-dates)
+- [Vídeos de películas](https://developer.themoviedb.org/reference/movie-videos)
 - [Filtros de descubrimiento](https://developer.themoviedb.org/reference/discover-tv)
 - [Esquema oficial RAWG: fechas y ordenación](https://api.rawg.io/docs/?format=openapi)
 - [Condiciones y atribución TMDB](https://developer.themoviedb.org/docs/faq)
