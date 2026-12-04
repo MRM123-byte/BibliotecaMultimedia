@@ -1,3 +1,5 @@
+@inject Microsoft.AspNetCore.Identity.UserManager<Usuario> Usuarios
+@{ var cuentaActual = User.Identity?.IsAuthenticated == true ? await Usuarios.GetUserAsync(User) : null; }
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -10,6 +12,7 @@
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <header class="header">
+    <button type="button" class="menu-toggle" data-open-menu aria-controls="category-menu" aria-expanded="false" aria-label="Abrir menú de categorías">☰</button>
     <a class="brand" href="/" aria-label="Biblioteca Multimedia, inicio"><span class="brand-icon">b.</span><span>Biblioteca<span class="brand-small">MULTIMEDIA</span></span></a>
     <nav aria-label="Principal">
         <a href="/">Explorar</a>
@@ -19,7 +22,7 @@
     <div class="account">
     @if (User.Identity?.IsAuthenticated == true)
     {
-        <span class="user-name" title="@User.Identity.Name">@User.Identity.Name</span>
+        <a class="user-name profile-link" href="/mi-perfil" title="Mi perfil"><span aria-hidden="true">@Avatares.Icono(cuentaActual?.Avatar ?? "estrella")</span> @(cuentaActual?.Nickname ?? User.Identity.Name)</a>
         <form asp-controller="Cuenta" asp-action="Salir" method="post"><button class="button subtle" type="submit">Salir</button></form>
     }
     else
@@ -28,6 +31,18 @@
     }
     </div>
 </header>
+<dialog id="category-menu" class="category-drawer" aria-labelledby="category-menu-title">
+    <div class="drawer-heading"><h2 id="category-menu-title">Explora tu mundo</h2><button type="button" class="menu-toggle" data-close-menu aria-label="Cerrar menú">×</button></div>
+    <nav aria-label="Categorías">
+        <a class="drawer-all" href="/">◈ Todo</a>
+        @foreach (var (categoria, recurso, nombre, icono) in new[] { ("peliculas", "movie", "Películas", "▤"), ("series", "tv", "Series", "▣"), ("anime", "anime", "Anime", "✦"), ("videojuegos", "game", "Videojuegos", "✚") })
+        {
+            <details><summary><span aria-hidden="true">@icono</span> @nombre</summary><div class="drawer-links"><a href="/?categoria=@categoria">Populares y destacados</a><a href="/?vista=local&amp;categoria=@categoria">Catálogo guardado</a><a href="/descubrir?recurso=@recurso">Buscar @nombre.ToLowerInvariant()</a></div></details>
+        }
+        <a class="drawer-all" href="/mi-biblioteca">Mi biblioteca</a>
+        @if (User.Identity?.IsAuthenticated == true) { <a class="drawer-all" href="/mi-perfil">Mi perfil</a> }
+    </nav>
+</dialog>
 <main id="contenido" class="container">
     @if (TempData["Exito"] is string exito) { <div class="notice" role="status">@exito</div> }
     @if (TempData["Error"] is string error) { <div class="notice error" role="alert">@error</div> }

@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authentication.BearerToken;
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 65536);
 builder.Services.AddScoped<BibliotecaService>();
+builder.Services.AddScoped<PerfilService>();
 builder.Services.AddScoped<ProveedorService>();
 builder.Services.AddScoped<ICorreoRecuperacion, CorreoRecuperacion>();
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromMinutes(30));

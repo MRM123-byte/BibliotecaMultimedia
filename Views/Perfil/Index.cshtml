@@ -1,0 +1,31 @@
+@model PerfilModel
+@{ ViewData["Title"] = "Mi perfil"; var p = Model.Perfil; var e = p.Estadisticas; }
+<section class="profile-heading">
+    <span class="profile-avatar avatar-@p.Avatar" aria-hidden="true">@Avatares.Icono(p.Avatar)</span>
+    <div><p class="eyebrow">TU ESPACIO PERSONAL</p><h1>@(p.Nickname ?? "Mi perfil")</h1><p>Miembro desde @p.FechaRegistroUtc.ToString("dd/MM/yyyy") · Perfil privado</p></div>
+</section>
+<section class="panel profile-edit">
+    <h2>Tu identidad</h2>
+    <form asp-action="Editar" method="post" data-unsaved>
+        <div asp-validation-summary="All" class="validation" role="alert"></div>
+        <label for="Nickname">Nickname</label><input id="Nickname" name="Nickname" value="@Model.Edicion.Nickname" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" required autocomplete="nickname" aria-describedby="nickname-help" />
+        <p id="nickname-help" class="hint">De 3 a 30 letras sin tildes, números o guion bajo. Debe ser único. Aparecerá en tus opiniones públicas, incluidas las anteriores; nunca mostramos tu correo en ellas.</p>
+        <fieldset class="avatar-options"><legend>Elige tu avatar</legend>@foreach (var avatar in Avatares.Opciones) { <label><input type="radio" name="Avatar" value="@avatar.Key" checked="@(Model.Edicion.Avatar == avatar.Key)" required /><span class="profile-avatar avatar-@avatar.Key" aria-hidden="true">@avatar.Value.Icono</span><span>@avatar.Value.Nombre</span></label> }</fieldset>
+        <button class="button" type="submit">Guardar perfil</button>
+    </form>
+</section>
+<section class="detail-section" id="estadisticas"><h2>Mis estadísticas</h2>
+    <div class="profile-stats">@foreach (var dato in new[] { ("Obras", e.Total), ("Pendientes", e.Pendientes), ("En curso", e.EnCurso), ("Completadas", e.Completadas), ("En pausa", e.EnPausa), ("Abandonadas", e.Abandonadas), ("Favoritas", e.Favoritas), ("Opiniones", e.Opiniones) }) { <div><strong>@dato.Item2</strong><span>@dato.Item1</span></div> }</div>
+    <div class="profile-types"><span>Películas: @e.Peliculas</span><span>Series: @e.Series</span><span>Anime: @e.Anime</span><span>Videojuegos: @e.Videojuegos</span></div>
+    <p class="hint">Anime se cuenta por separado, sin duplicarlo en películas o series. Solo se cuentan las obras de tu biblioteca.</p>
+</section>
+<section class="detail-section" id="favoritas"><h2>Mis favoritas</h2><p class="hint">Son privadas y no dependen de tu puntuación. Puedes marcarlas en la ficha o en tu biblioteca.</p>
+    @if (p.Favoritas.Elementos.Count == 0) { <p>No tienes favoritas en esta página. <a href="/mi-biblioteca">Ir a mi biblioteca →</a></p> }
+    <div class="profile-items">@foreach (var obra in p.Favoritas.Elementos) { <article class="panel"><h3><a href="/obra/@obra.ContenidoId">@obra.Titulo ↗</a></h3><p>@Etiquetas.Estado(obra.Estado) · @(obra.Puntuacion.HasValue ? $"{obra.Puntuacion}/10" : "Sin puntuar")</p><form asp-action="Favorita" asp-route-id="@obra.EntradaBibliotecaId" method="post"><input type="hidden" name="Favorita" value="false" /><button class="button secondary" type="submit">Quitar de favoritas</button></form></article> }</div>
+    <nav class="pagination" aria-label="Páginas de favoritas">@if (p.Favoritas.Pagina > 1) { <a href="@Url.Action("Index", new { paginaFavoritas = p.Favoritas.Pagina - 1, paginaOpiniones = p.Opiniones.Pagina })#favoritas">← Anterior</a> }<span>Página @p.Favoritas.Pagina de @Math.Max(1, (p.Favoritas.Total + 7) / 8)</span>@if (p.Favoritas.Pagina * 8 < p.Favoritas.Total) { <a href="@Url.Action("Index", new { paginaFavoritas = p.Favoritas.Pagina + 1, paginaOpiniones = p.Opiniones.Pagina })#favoritas">Siguiente →</a> }</nav>
+</section>
+<section class="detail-section" id="mis-opiniones"><h2>Mis opiniones</h2>
+    @if (p.Opiniones.Elementos.Count == 0) { <p>Aún no hay opiniones en esta página.</p> }
+    @foreach (var obra in p.Opiniones.Elementos) { <article class="panel profile-opinion"><h3><a href="/obra/@obra.ContenidoId#tu-biblioteca">@obra.Titulo · Editar ↗</a></h3><p class="hint">@(obra.ResenaPublica ? "Pública" : "Privada") · @(obra.Puntuacion.HasValue ? $"{obra.Puntuacion}/10" : "Sin puntuar")</p><p class="review-text">@obra.Resena</p></article> }
+    <nav class="pagination" aria-label="Páginas de mis opiniones">@if (p.Opiniones.Pagina > 1) { <a href="@Url.Action("Index", new { paginaOpiniones = p.Opiniones.Pagina - 1, paginaFavoritas = p.Favoritas.Pagina })#mis-opiniones">← Anterior</a> }<span>Página @p.Opiniones.Pagina de @Math.Max(1, (p.Opiniones.Total + 7) / 8)</span>@if (p.Opiniones.Pagina * 8 < p.Opiniones.Total) { <a href="@Url.Action("Index", new { paginaOpiniones = p.Opiniones.Pagina + 1, paginaFavoritas = p.Favoritas.Pagina })#mis-opiniones">Siguiente →</a> }</nav>
+</section>

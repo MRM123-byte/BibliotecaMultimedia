@@ -62,3 +62,24 @@ if (confirmation) {
     password.addEventListener('input', validate);
     confirmation.addEventListener('input', validate);
 }
+
+const categoryMenu = document.getElementById('category-menu');
+if (categoryMenu) {
+    let opener;
+    document.querySelectorAll('[data-open-menu]').forEach(button => button.addEventListener('click', () => {
+        opener = button;
+        categoryMenu.showModal();
+        document.body.classList.add('drawer-open');
+        document.querySelectorAll('[data-open-menu]').forEach(control => control.setAttribute('aria-expanded', 'true'));
+    }));
+    categoryMenu.querySelector('[data-close-menu]').addEventListener('click', () => categoryMenu.close());
+    categoryMenu.addEventListener('click', event => {
+        const rect = categoryMenu.getBoundingClientRect();
+        if (event.target === categoryMenu && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) categoryMenu.close();
+    });
+    categoryMenu.addEventListener('close', () => {
+        document.body.classList.remove('drawer-open');
+        document.querySelectorAll('[data-open-menu]').forEach(control => control.setAttribute('aria-expanded', 'false'));
+        opener?.focus();
+    });
+}

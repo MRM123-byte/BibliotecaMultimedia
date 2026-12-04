@@ -33,6 +33,11 @@
         <div class="form-row"><div><label for="estado">Estado</label><select id="estado" name="Estado">@foreach (var estado in Enum.GetValues<EstadoConsumo>()) { <option value="@estado" selected="@(estado == Model.Entrada.Estado)">@Etiquetas.Estado(estado)</option> }</select></div><div><label for="puntuacion">Tu puntuación</label><select id="puntuacion" name="Puntuacion"><option value="">Sin puntuar</option>@for (var i=1;i<=10;i++) { <option value="@i" selected="@(Model.Entrada.Puntuacion == i)">@i / 10</option> }</select></div></div>
         <label for="resena">Tu opinión</label><textarea id="resena" name="Resena" rows="5" maxlength="4000" placeholder="¿Qué te dejó esta historia?">@Model.Entrada.Resena</textarea><div class="review-visibility"><input type="checkbox" id="resenaPublica" name="ResenaPublica" value="true" checked="@Model.Entrada.ResenaPublica" /><label for="resenaPublica">Publicar mi opinión y puntuación en la ficha de la obra</label></div><input type="hidden" name="ResenaPublica" value="false" /><p class="hint">Opcional. Sin marcar, solo tú las ves. Al publicar no mostramos tu correo ni tu estado. Desmarca para volver a hacerla privada o borra el texto para eliminarla.</p><button type="submit" class="button">Guardar cambios</button>
         </form>
+        <form asp-controller="Perfil" asp-action="Favorita" asp-route-id="@Model.Entrada.EntradaBibliotecaId" method="post" class="favorite-form">
+            <input type="hidden" name="Favorita" value="@(!Model.Entrada.Favorita ? "true" : "false")" /><input type="hidden" name="returnUrl" value="/obra/@c.ContenidoId#tu-biblioteca" />
+            <button type="submit" class="button secondary" aria-pressed="@(Model.Entrada.Favorita ? "true" : "false")">@(Model.Entrada.Favorita ? "★ Quitar de favoritas" : "☆ Marcar como favorita")</button>
+            <span class="hint">Tus favoritas son privadas.</span>
+        </form>
         <form asp-action="Retirar" asp-route-id="@Model.Entrada.EntradaBibliotecaId" method="post" class="remove-form" data-confirm="¿Retirar esta obra de tu biblioteca? Se eliminarán tu puntuación y reseña."><button type="submit" class="danger-link">Retirar de mi biblioteca</button></form>
         </section>
     }
@@ -68,7 +73,7 @@
     @foreach (var resena in Model.ResenasPublicas)
     {
         <article class="panel public-review">
-            <div class="library-meta"><strong>Lector de la comunidad</strong><span>@(resena.Puntuacion.HasValue ? $"★ {resena.Puntuacion}/10" : "Sin puntuar")</span></div>
+            <div class="library-meta"><strong>@resena.Nickname</strong><span>@(resena.Puntuacion.HasValue ? $"★ {resena.Puntuacion}/10" : "Sin puntuar")</span></div>
             <p class="review-text">@resena.Resena</p>
             <p class="hint">Actualizada el @resena.FechaModificacionUtc.ToString("dd/MM/yyyy") (UTC)</p>
         </article>

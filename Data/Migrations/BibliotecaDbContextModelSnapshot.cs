@@ -97,6 +97,9 @@ namespace BibliotecaMultimedia.Api.Data.Migrations
                     b.Property<int>("Estado")
                         .HasColumnType("int");
 
+                    b.Property<bool>("Favorita")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("FechaAgregadoUtc")
                         .HasColumnType("datetime2");
 
@@ -210,6 +213,13 @@ namespace BibliotecaMultimedia.Api.Data.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
+                    b.Property<string>("Avatar")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("estrella");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
@@ -230,6 +240,14 @@ namespace BibliotecaMultimedia.Api.Data.Migrations
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nickname")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("NicknameNormalizado")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("NormalizedEmail")
                         .IsRequired()
@@ -260,6 +278,10 @@ namespace BibliotecaMultimedia.Api.Data.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NicknameNormalizado")
+                        .IsUnique()
+                        .HasFilter("[NicknameNormalizado] IS NOT NULL");
 
                     b.HasIndex("NormalizedEmail")
                         .IsUnique()

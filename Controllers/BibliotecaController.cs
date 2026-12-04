@@ -69,4 +69,8 @@ public class BibliotecaController(BibliotecaMultimedia.Api.Services.BibliotecaSe
     {
         return await biblioteca.EliminarAsync(UsuarioId, id) ? NoContent() : Problem(statusCode: 404, title: "Entrada no encontrada");
     }
+
+    [HttpPut("{id:int}/favorita"), ProducesResponseType(204), ProducesResponseType<ValidationProblemDetails>(400), ProducesResponseType(404)]
+    public async Task<IActionResult> Favorita(int id, FavoritaDto dto) =>
+        await biblioteca.MarcarFavoritaAsync(UsuarioId, id, dto.Favorita!.Value) ? NoContent() : NotFound();
 }

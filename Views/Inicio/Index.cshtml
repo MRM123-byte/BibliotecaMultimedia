@@ -27,12 +27,7 @@
         <a class="@(Model.MostrarPopulares ? "active" : "")" href="@Url.Action("Index", new { categoria = Model.Categoria })">Populares ahora</a>
         <a class="@(!Model.MostrarPopulares ? "active" : "")" href="@Url.Action("Index", new { vista = "local", categoria = Model.Categoria })">Catálogo guardado</a>
     </nav>
-    <nav class="tabs" aria-label="Categorías">
-        @foreach (var (valor, nombre) in new[] { ("", "Todo"), ("peliculas", "Películas"), ("series", "Series"), ("anime", "Anime"), ("videojuegos", "Videojuegos") })
-        {
-            <a class="@(string.Equals(Model.Categoria ?? "", valor) ? "active" : "")" href="@Url.Action("Index", new { categoria = valor, vista = Model.MostrarPopulares ? "populares" : "local", buscar = Model.Buscar })">@nombre</a>
-        }
-    </nav>
+    <div class="category-current"><button class="button secondary" type="button" data-open-menu aria-controls="category-menu" aria-expanded="false">☰ Categorías</button><span>Explorando: @(Model.Categoria switch { "peliculas" => "Películas", "series" => "Series", "anime" => "Anime", "videojuegos" => "Videojuegos", _ => "Todo" })</span></div>
     @if (Model.MostrarPopulares)
     {
         @foreach (var grupo in Model.Grupos)

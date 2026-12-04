@@ -18,6 +18,10 @@ public class BibliotecaDbContext(DbContextOptions<BibliotecaDbContext> options)
         base.OnModelCreating(model);
         model.Entity<Usuario>(e =>
         {
+            e.Property(u => u.Nickname).HasMaxLength(30);
+            e.Property(u => u.NicknameNormalizado).HasMaxLength(30);
+            e.HasIndex(u => u.NicknameNormalizado).IsUnique().HasFilter("[NicknameNormalizado] IS NOT NULL");
+            e.Property(u => u.Avatar).HasMaxLength(20).HasDefaultValue("estrella");
             e.Property(u => u.Email).IsRequired();
             e.Property(u => u.NormalizedEmail).IsRequired();
             e.HasIndex(u => u.NormalizedEmail).IsUnique();

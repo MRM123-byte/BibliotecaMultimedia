@@ -17,6 +17,10 @@ public class BibliotecaActualizarDto
 }
 public record BibliotecaSalidaDto(int EntradaBibliotecaId, int ContenidoId, string Titulo,
     TipoContenido TipoContenido, bool? EsAnime, EstadoConsumo Estado, byte? Puntuacion, string? Resena,
-    DateTime FechaAgregadoUtc, DateTime FechaModificacionUtc, bool ResenaPublica);
-public record ResenaPublicaDto(string Resena, byte? Puntuacion, DateTime FechaModificacionUtc);
+    DateTime FechaAgregadoUtc, DateTime FechaModificacionUtc, bool ResenaPublica, bool Favorita);
+public record ResenaPublicaDto(string Resena, byte? Puntuacion, DateTime FechaModificacionUtc, string Nickname);
+public class FavoritaDto
+{
+    [Required] public bool? Favorita { get; set; }
+}
 public record UsuarioSalidaDto(string UsuarioId, string Email, DateTime FechaRegistroUtc);

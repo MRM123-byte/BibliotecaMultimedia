@@ -13,6 +13,7 @@ public class EntradaBiblioteca
     public byte? Puntuacion { get; set; }
     public string? Resena { get; set; }
     public bool ResenaPublica { get; set; }
+    public bool Favorita { get; set; }
     public DateTime FechaAgregadoUtc { get; set; } = DateTime.UtcNow;
     public DateTime FechaModificacionUtc { get; set; } = DateTime.UtcNow;
 }

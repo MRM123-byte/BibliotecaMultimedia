@@ -10,7 +10,7 @@ public class BibliotecaService(BibliotecaDbContext db)
     public IQueryable<ResenaPublicaDto> Publicas(int contenidoId) => db.EntradasBiblioteca.AsNoTracking()
         .Where(e => e.ContenidoId == contenidoId && e.ResenaPublica && e.Resena != null && e.Resena != "")
         .OrderByDescending(e => e.FechaModificacionUtc).ThenBy(e => e.EntradaBibliotecaId)
-        .Select(e => new ResenaPublicaDto(e.Resena!, e.Puntuacion, e.FechaModificacionUtc));
+        .Select(e => new ResenaPublicaDto(e.Resena!, e.Puntuacion, e.FechaModificacionUtc, e.Usuario.Nickname ?? "Lector de la comunidad"));
 
     public IQueryable<EntradaBiblioteca> Propias(string usuarioId) => db.EntradasBiblioteca
         .Include(e => e.Contenido).Where(e => e.UsuarioId == usuarioId);
@@ -46,6 +46,16 @@ public class BibliotecaService(BibliotecaDbContext db)
         var entrada = await Propias(usuarioId).SingleOrDefaultAsync(e => e.EntradaBibliotecaId == id);
         if (entrada is null) return false;
         db.EntradasBiblioteca.Remove(entrada);
+        await db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> MarcarFavoritaAsync(string usuarioId, int id, bool favorita)
+    {
+        var entrada = await db.EntradasBiblioteca.SingleOrDefaultAsync(e => e.UsuarioId == usuarioId && e.EntradaBibliotecaId == id);
+        if (entrada is null) return false;
+        entrada.Favorita = favorita;
+        entrada.FechaModificacionUtc = DateTime.UtcNow;
         await db.SaveChangesAsync();
         return true;
     }
