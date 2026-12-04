@@ -759,3 +759,11 @@ inset:0;
     .discovery-filters { grid-template-columns: 1fr; }
 }
 .poster.image-loaded { background: #10161b; }
+.review-visibility { display: flex; align-items: flex-start; gap: .7rem; margin-top: 1rem; }
+.review-visibility input { width: 1.1rem; height: 1.1rem; flex: 0 0 1.1rem; margin: .15rem 0 0; accent-color: #d9ff72; }
+.review-visibility label { margin: 0; }
+.review-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.library-review { border-top: 1px solid #ffffff20; margin-top: .8rem; padding-top: .6rem; }
+.library-review .review-text { max-height: 12rem; overflow-y: auto; font-size: .9rem; }
+.public-reviews { margin: 2.5rem 0; }
+.public-review { margin: 1rem 0; }

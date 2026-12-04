@@ -12,6 +12,7 @@ public class EntradaBiblioteca
     public EstadoConsumo Estado { get; set; } = EstadoConsumo.Pendiente;
     public byte? Puntuacion { get; set; }
     public string? Resena { get; set; }
+    public bool ResenaPublica { get; set; }
     public DateTime FechaAgregadoUtc { get; set; } = DateTime.UtcNow;
     public DateTime FechaModificacionUtc { get; set; } = DateTime.UtcNow;
 }

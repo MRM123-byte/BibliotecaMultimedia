@@ -57,6 +57,9 @@ public class BibliotecaModel
 
 public class DetalleModel
 {
+    public List<BibliotecaMultimedia.Api.DTOs.ResenaPublicaDto> ResenasPublicas { get; set; } = [];
+    public int PaginaResenas { get; set; } = 1;
+    public int TotalResenas { get; set; }
     public Contenido Contenido { get; set; } = null!;
     public EntradaBiblioteca? Entrada { get; set; }
 }

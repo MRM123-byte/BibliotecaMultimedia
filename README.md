@@ -13,7 +13,7 @@ anime y videojuegos, con catálogo compartido y biblioteca personal privada.
 
 Registro, ingreso y cierre de sesión; búsqueda y categorías del catálogo; ficha
 con sinopsis, imagen, fecha y géneros; biblioteca con estados, puntuación y
-reseña privada; pendientes y retirada de obras. La biblioteca se filtra por
+reseña privada con publicación opcional; pendientes y retirada de obras. La biblioteca se filtra por
 título, categoría, estado y género, y se ordena por fecha, título o puntuación.
 La interfaz se adapta a escritorio y móvil. Swagger permite probar la API.
 
@@ -22,7 +22,32 @@ permiten buscar e importar fichas individuales cuando se configuran credenciales
 La conexión real con ambos proveedores se verificó el 4 de diciembre de 2026.
 Las fichas de prueba son ficticias y se identifican en su descripción. Las fichas
 importadas de los proveedores se distinguen por su referencia externa.
-No incluye reproducción, seguimiento por episodio, funciones sociales ni Android.
+No incluye reproducción, seguimiento por episodio, seguidores, mensajería ni Android.
+
+### Opiniones privadas y públicas
+
+Las opiniones aparecen en las tarjetas de «Mi biblioteca». Al guardar cambios
+se vuelve a esa pantalla con confirmación; el orden predeterminado muestra primero
+las entradas modificadas más recientemente. La ficha permite editar el texto y marcar
+«Publicar mi opinión y puntuación». Sin marcar, ambos datos siguen privados.
+
+Las opiniones publicadas aparecen en «Opiniones de la comunidad», incluso sin
+sesión, con texto, puntuación opcional y fecha. El autor se presenta como «Lector de
+la comunidad»: no se expone su correo, identificador, estado ni biblioteca. Desmarcar
+la opción retira la publicación. Vaciar la reseña desactiva la publicación; retirar
+la entrada elimina también su opinión. No se publican puntuaciones aisladas.
+
+La migración `ResenasPublicasOpcionales` añade `ResenaPublica` con valor inicial
+false: ninguna reseña anterior se publica automáticamente. En otra PC o una copia
+existente, aplicar `dotnet ef database update --project BibliotecaMultimedia.Api.csproj`
+antes de iniciar la versión nueva.
+
+Swagger: PUT `/api/biblioteca/{id}` acepta `resenaPublica` (false por defecto).
+GET `/api/contenidos/{id}/resenas?pagina=1&tamano=10` permite consultar opiniones
+públicas paginadas sin autenticación. Los endpoints de biblioteca mantienen su
+autorización y solo el propietario puede modificar o retirar su entrada. Se
+verificaron 21 comprobaciones con dos cuentas y lectura anónima, incluyendo
+privacidad, publicación, retirada, CSRF y codificación de texto HTML.
 
 ## Instalación en otra PC
 
@@ -275,7 +300,7 @@ nueva obra necesita una referencia externa diferente:
 POST biblioteca: `{"contenidoId":1}`. PUT biblioteca:
 
 ```json
-{"estado":"EnCurso","puntuacion":8,"resena":"Reseña privada de prueba."}
+{"estado":"EnCurso","puntuacion":8,"resena":"Reseña privada de prueba.","resenaPublica":false}
 ```
 
 Estados: Pendiente, EnCurso, Completado, EnPausa, Abandonado. Nota opcional de 1

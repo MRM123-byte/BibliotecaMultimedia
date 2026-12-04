@@ -7,6 +7,11 @@ namespace BibliotecaMultimedia.Api.Services;
 
 public class BibliotecaService(BibliotecaDbContext db)
 {
+    public IQueryable<ResenaPublicaDto> Publicas(int contenidoId) => db.EntradasBiblioteca.AsNoTracking()
+        .Where(e => e.ContenidoId == contenidoId && e.ResenaPublica && e.Resena != null && e.Resena != "")
+        .OrderByDescending(e => e.FechaModificacionUtc).ThenBy(e => e.EntradaBibliotecaId)
+        .Select(e => new ResenaPublicaDto(e.Resena!, e.Puntuacion, e.FechaModificacionUtc));
+
     public IQueryable<EntradaBiblioteca> Propias(string usuarioId) => db.EntradasBiblioteca
         .Include(e => e.Contenido).Where(e => e.UsuarioId == usuarioId);
 
@@ -29,6 +34,7 @@ public class BibliotecaService(BibliotecaDbContext db)
         entrada.Estado = dto.Estado;
         entrada.Puntuacion = dto.Puntuacion;
         entrada.Resena = string.IsNullOrWhiteSpace(dto.Resena) ? null : dto.Resena.Trim();
+        entrada.ResenaPublica = entrada.Resena is not null && dto.ResenaPublica;
         entrada.FechaModificacionUtc = DateTime.UtcNow;
         await db.SaveChangesAsync();
         return true;

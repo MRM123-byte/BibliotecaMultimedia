@@ -110,6 +110,9 @@ namespace BibliotecaMultimedia.Api.Data.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<bool>("ResenaPublica")
+                        .HasColumnType("bit");
+
                     b.Property<string>("UsuarioId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");

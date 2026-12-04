@@ -35,13 +35,16 @@ public class InicioController(BibliotecaDbContext db, BibliotecaService bibliote
     }
 
     [HttpGet("obra/{id:int}")]
-    public async Task<IActionResult> Obra(int id)
+    public async Task<IActionResult> Obra(int id, int paginaResenas = 1)
     {
+        if (paginaResenas < 1 || paginaResenas > 1000000) return BadRequest();
         var contenido = await db.Contenidos.AsNoTracking().AsSplitQuery().Include(c => c.Referencias)
             .Include(c => c.Generos).ThenInclude(g => g.Genero).SingleOrDefaultAsync(c => c.ContenidoId == id);
         if (contenido is null) return View("NoEncontrado");
         var entrada = User.Identity?.IsAuthenticated == true ? await biblioteca.Propias(UsuarioId).AsNoTracking().SingleOrDefaultAsync(e => e.ContenidoId == id) : null;
-        return View(new DetalleModel { Contenido = contenido, Entrada = entrada });
+        var resenas = biblioteca.Publicas(id);
+        return View(new DetalleModel { Contenido = contenido, Entrada = entrada, PaginaResenas = paginaResenas,
+            TotalResenas = await resenas.CountAsync(), ResenasPublicas = await resenas.Skip((paginaResenas - 1) * 10).Take(10).ToListAsync() });
     }
 
     [HttpGet("mi-biblioteca"), Authorize(Policy = "UsuarioWeb")]
@@ -59,7 +62,7 @@ public class InicioController(BibliotecaDbContext db, BibliotecaService bibliote
         {
             "titulo" => consulta.OrderBy(e => e.Contenido.Titulo).ThenBy(e => e.EntradaBibliotecaId),
             "puntuacion" => consulta.OrderByDescending(e => e.Puntuacion.HasValue).ThenByDescending(e => e.Puntuacion).ThenBy(e => e.EntradaBibliotecaId),
-            _ => consulta.OrderByDescending(e => e.FechaAgregadoUtc).ThenBy(e => e.EntradaBibliotecaId)
+            _ => consulta.OrderByDescending(e => e.FechaModificacionUtc).ThenBy(e => e.EntradaBibliotecaId)
         };
         return View(new BibliotecaModel
         {
@@ -90,7 +93,7 @@ public class InicioController(BibliotecaDbContext db, BibliotecaService bibliote
         }
         await biblioteca.ActualizarAsync(UsuarioId, id, dto);
         TempData["Exito"] = "Cambios guardados en tu biblioteca.";
-        return RedirectToAction(nameof(Obra), new { id = entrada.ContenidoId });
+        return RedirectToAction(nameof(Biblioteca));
     }
 
     [HttpPost("mi-biblioteca/{id:int}/retirar"), Authorize(Policy = "UsuarioWeb")]
