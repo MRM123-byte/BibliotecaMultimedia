@@ -11,11 +11,11 @@ namespace BibliotecaMultimedia.Api.Controllers;
 public class DescubrirController(ProveedorService proveedores) : Controller
 {
     [HttpGet("descubrir")]
-    public async Task<IActionResult> Index(string? buscar, string recurso = "todos", bool soloAnime = false, CancellationToken ct = default)
+    public async Task<IActionResult> Index(string? buscar, string recurso = "todos", bool soloAnime = false, int pagina = 1, CancellationToken ct = default)
     {
-        if (buscar?.Length > 100 || recurso is not ("todos" or "movie" or "tv" or "anime" or "game") || recurso == "game" && soloAnime) return BadRequest();
+        if (!ModelState.IsValid || pagina < 1 || pagina > 500 || buscar?.Length > 100 || recurso is not ("todos" or "movie" or "tv" or "anime" or "game") || recurso == "game" && soloAnime) return BadRequest();
         if (recurso == "anime") soloAnime = true;
-        var model = new DescubrirModel { Buscar = buscar, Recurso = recurso, SoloAnime = soloAnime, TmdbDisponible = proveedores.TmdbDisponible, RawgDisponible = proveedores.RawgDisponible };
+        var model = new DescubrirModel { Buscar = buscar, Recurso = recurso, SoloAnime = soloAnime, Pagina = pagina, TmdbDisponible = proveedores.TmdbDisponible, RawgDisponible = proveedores.RawgDisponible };
         if (!string.IsNullOrWhiteSpace(buscar))
         {
             if (recurso is "todos" or "anime")
@@ -24,7 +24,12 @@ public class DescubrirController(ProveedorService proveedores) : Controller
                 var errores = new List<string>();
                 foreach (var tipo in soloAnime ? new[] { "movie", "tv" } : new[] { "movie", "tv", "game" })
                 {
-                    try { obras.AddRange(await proveedores.BuscarAsync(tipo, buscar, soloAnime, ct)); }
+                    try
+                    {
+                        var resultado = await proveedores.BuscarPaginaAsync(tipo, buscar, soloAnime, pagina, ct);
+                        obras.AddRange(resultado.Resultados);
+                        model.HayMas |= resultado.HayMas;
+                    }
                     catch (ProveedorException ex) { errores.Add($"{(tipo == "game" ? "RAWG" : "TMDB")}: {ex.Message}"); }
                 }
                 model.Resultados = obras;
@@ -36,7 +41,12 @@ public class DescubrirController(ProveedorService proveedores) : Controller
             }
             else
             {
-                try { model.Resultados = await proveedores.BuscarAsync(recurso, buscar, soloAnime, ct); }
+                try
+                {
+                    var resultado = await proveedores.BuscarPaginaAsync(recurso, buscar, soloAnime, pagina, ct);
+                    model.Resultados = resultado.Resultados;
+                    model.HayMas = resultado.HayMas;
+                }
                 catch (ProveedorException ex) { model.Error = ex.Message; Response.StatusCode = ex.Estado; }
             }
         }

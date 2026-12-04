@@ -77,24 +77,40 @@ public class ProveedorService(IHttpClientFactory clientes, IConfiguration config
     }
 
     public async Task<IReadOnlyList<ResultadoExterno>> BuscarAsync(string recurso, string texto, bool soloAnime, CancellationToken ct)
+        => (await BuscarPaginaAsync(recurso, texto, soloAnime, 1, ct)).Resultados;
+
+    public async Task<PaginaExternaDto> BuscarPaginaAsync(string recurso, string texto, bool soloAnime, int pagina, CancellationToken ct)
     {
         ValidarRecurso(recurso);
+        if (pagina < 1 || pagina > 500) throw new ProveedorException("La página debe estar entre 1 y 500.", 400);
         if (string.IsNullOrWhiteSpace(texto) || texto.Length > 100) throw new ProveedorException("Escribe un título de entre 1 y 100 caracteres.", 400);
-        var clave = $"busqueda:{recurso}:{soloAnime}:{texto.Trim().ToLowerInvariant()}";
-        if (cache.TryGetValue(clave, out IReadOnlyList<ResultadoExterno>? guardados)) return guardados!;
+        var clave = $"busqueda:{recurso}:{soloAnime}:{pagina}:{texto.Trim().ToLowerInvariant()}";
+        if (cache.TryGetValue(clave, out PaginaExternaDto? guardados)) return guardados!;
         var query = Uri.EscapeDataString(texto.Trim());
-        using var json = await ConsultarAsync(recurso, recurso == "game" ? $"games?search={query}&page_size=20" : $"search/{recurso}?query={query}&language=es-ES&include_adult=false&page=1", ct);
+        JsonDocument documento;
+        try { documento = await ConsultarAsync(recurso, recurso == "game" ? $"games?search={query}&page_size=20&page={pagina}" : $"search/{recurso}?query={query}&language=es-ES&include_adult=false&page={pagina}", ct); }
+        catch (ProveedorException ex) when (ex.Estado == 404 && pagina > 1)
+        {
+            var vacia = new PaginaExternaDto(pagina, false, []);
+            cache.Set(clave, vacia, TimeSpan.FromMinutes(3));
+            return vacia;
+        }
+        using var json = documento;
         var resultados = new List<ResultadoExterno>();
         if (json.RootElement.TryGetProperty("results", out var lista) && lista.ValueKind == JsonValueKind.Array)
         foreach (var item in lista.EnumerateArray().Take(20))
         {
-            if (!item.TryGetProperty("id", out var id) || !id.TryGetInt32(out var numero) || numero <= 0) continue;
+            if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("id", out var id) || !id.TryGetInt32(out var numero) || numero <= 0) continue;
             var anime = EsAnime(item, recurso);
             if (soloAnime && anime != true) continue;
             resultados.Add(new(numero, recurso, Limitar(Texto(item, recurso == "movie" ? "title" : "name"), 500) ?? "Sin título", Imagen(item, recurso), Fecha(item, recurso), anime));
         }
-        cache.Set(clave, (IReadOnlyList<ResultadoExterno>)resultados, TimeSpan.FromMinutes(3));
-        return resultados;
+        var hayMas = pagina < 500 && (recurso == "game"
+            ? json.RootElement.TryGetProperty("next", out var siguiente) && siguiente.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(siguiente.GetString())
+            : json.RootElement.TryGetProperty("total_pages", out var paginas) && paginas.TryGetInt32(out var total) && pagina < total);
+        var salida = new PaginaExternaDto(pagina, hayMas, resultados);
+        cache.Set(clave, salida, TimeSpan.FromMinutes(3));
+        return salida;
     }
 
     public async Task<int> ImportarAsync(ImportarDto dto, CancellationToken ct)

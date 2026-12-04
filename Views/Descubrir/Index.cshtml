@@ -14,9 +14,17 @@
     </select></div>
     <button type="submit" class="button">Buscar</button>
 </form>
-<p class="hint">Anime busca películas y series de animación en idioma original japonés. Es una aproximación, no una clasificación definitiva. Se muestran hasta 20 resultados por tipo de obra. La búsqueda consulta los proveedores, no solo el catálogo guardado.</p>
+<p class="hint">Anime busca películas y series de animación en idioma original japonés. Es una aproximación, no una clasificación definitiva. Se muestran hasta 20 resultados por tipo y página del proveedor. El filtro de anime puede dejar una página sin coincidencias; puedes seguir a la siguiente. La búsqueda consulta los proveedores, no solo el catálogo guardado.</p>
 @if(Model.Error is not null){<div class="notice error" role="alert">@Model.Error</div>}
 @if(Model.Resultados.Count>0)
 { <div class="grid">@foreach(var item in Model.Resultados){<partial name="_TarjetaExterna" model="item" />}</div> }
-else if(Model.Buscar is not null && Model.Error is null){<div class="empty"><h2>No encontramos resultados</h2><p>Prueba otro título o cambia el tipo de obra.</p></div>}
+else if(Model.Buscar is not null && Model.Error is null){<div class="empty"><h2>No hay resultados en esta página</h2><p>Prueba otra página, precisa el título o cambia el tipo de obra.</p></div>}
+@if (!string.IsNullOrWhiteSpace(Model.Buscar))
+{
+    <nav class="pagination" aria-label="Páginas de búsqueda">
+        @if (Model.Pagina > 1) { <a class="button secondary" href="@Url.Action("Index", new { buscar = Model.Buscar, recurso = Model.Recurso, soloAnime = Model.SoloAnime, pagina = Model.Pagina - 1 })">← Anterior</a> }
+        <span>Página @Model.Pagina</span>
+        @if (Model.HayMas) { <a class="button secondary" href="@Url.Action("Index", new { buscar = Model.Buscar, recurso = Model.Recurso, soloAnime = Model.SoloAnime, pagina = Model.Pagina + 1 })">Siguiente →</a> }
+    </nav>
+}
 <p class="source">Datos de <a href="https://www.themoviedb.org/">TMDB</a> y <a href="https://rawg.io/">RAWG</a>. Importamos fichas individuales, no catálogos completos.</p>

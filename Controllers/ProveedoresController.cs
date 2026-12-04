@@ -13,9 +13,16 @@ public class ProveedoresController(ProveedorService proveedores) : ControllerBas
 {
     [HttpGet("buscar"), ProducesResponseType<IReadOnlyList<ResultadoExterno>>(200), ProducesResponseType<ValidationProblemDetails>(400)]
     public async Task<IActionResult> Buscar([FromQuery, Required, RegularExpression("^(movie|tv|game)$")] string recurso,
-        [FromQuery, Required, StringLength(100, MinimumLength = 1)] string titulo, [FromQuery] bool soloAnime = false, CancellationToken ct = default)
+        [FromQuery, Required, StringLength(100, MinimumLength = 1)] string titulo, [FromQuery] bool soloAnime = false,
+        [FromQuery, Range(1, 500)] int pagina = 1, CancellationToken ct = default)
     {
-        try { return Ok(await proveedores.BuscarAsync(recurso, titulo, soloAnime, ct)); }
+        try
+        {
+            var resultado = await proveedores.BuscarPaginaAsync(recurso, titulo, soloAnime, pagina, ct);
+            Response.Headers["X-Pagina"] = resultado.Pagina.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Response.Headers["X-Hay-Mas"] = resultado.HayMas ? "true" : "false";
+            return Ok(resultado.Resultados);
+        }
         catch (ProveedorException ex) { return Problem(statusCode: ex.Estado, title: ex.Message); }
     }
 
