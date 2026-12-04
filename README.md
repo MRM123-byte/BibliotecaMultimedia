@@ -19,8 +19,9 @@ La interfaz se adapta a escritorio y móvil. Swagger permite probar la API.
 
 El catálogo local funciona sin claves externas. Los adaptadores TMDB/RAWG
 permiten buscar e importar fichas individuales cuando se configuran credenciales.
-La conexión real todavía debe verificarse con las cuentas de los proveedores.
-Las fichas de prueba son ficticias y se identifican en su descripción.
+La conexión real con ambos proveedores se verificó el 4 de diciembre de 2026.
+Las fichas de prueba son ficticias y se identifican en su descripción. Las fichas
+importadas de los proveedores se distinguen por su referencia externa.
 No incluye reproducción, seguimiento por episodio, funciones sociales ni Android.
 
 ## Instalación en otra PC
@@ -146,8 +147,11 @@ Se conserva una ficha mínima: título, sinopsis, URL de imagen, fecha, géneros
 identidad externa. No se descargan catálogos completos. Las búsquedas se guardan
 en memoria tres minutos, se limita la frecuencia y cada consulta espera hasta
 ocho segundos. Un fallo externo no impide usar lo ya guardado. No hay
-sincronización automática. Los proveedores se probaron con HTTP simulado y SQL
-real; esas pruebas no equivalen a una conexión real con claves válidas.
+sincronización automática. Además de las pruebas con HTTP simulado y SQL real,
+el 4 de diciembre se verificaron búsquedas e importaciones reales de Interstellar,
+Breaking Bad, Naruto y Minecraft. Las cuatro fichas conservaron imágenes,
+sinopsis, géneros e identidad externa; repetir la importación no creó duplicados
+y persistieron después de reiniciar.
 
 Se incluye el logo oficial y aviso de TMDB en «Acerca», y enlaces RAWG en las
 páginas. Uso académico no comercial. Antes de publicar o ampliar el servicio,
