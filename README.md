@@ -121,6 +121,12 @@ de los últimos 12 meses ordenados por incorporaciones a bibliotecas de RAWG.
 No representa un ranking de jugadores activos. «Catálogo guardado» permite
 consultar las fichas que ya están en SQL Server, incluidas las de demostración.
 
+El buscador de portada y el de resultados ofrecen Todo, Películas, Series, Anime
+y Videojuegos. Conservan título y selección al buscar e iniciar sesión. La categoría
+que se está explorando preselecciona el filtro en portada. Anime consulta películas
+y series, aplicando la clasificación aproximada descrita más abajo; no es un tipo
+independiente en TMDB. Se verificaron los cinco filtros con Naruto y la vista móvil.
+
 La búsqueda principal consulta películas, series y videojuegos en los proveedores,
 aunque la obra no esté guardada. Requiere ingresar y muestra hasta 20 resultados
 por tipo; se puede precisar el título o seleccionar un tipo. Anime se busca entre

@@ -748,3 +748,11 @@
 .password-toggle[aria-pressed="true"] .eye-slash { display: block; }
 .recovery-panel { max-width: 620px; margin: 4rem auto; }
 .recovery-panel h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
+.discovery-search select { flex: 0 0 175px; width: auto; }
+.discovery-filters { grid-template-columns: minmax(0, 1fr) minmax(150px, 220px) auto; }
+@media (max-width: 600px) {
+    .discovery-search { flex-wrap: wrap; }
+    .discovery-search input { flex-basis: 100%; }
+    .discovery-search select { flex: 1 1 150px; }
+    .discovery-filters { grid-template-columns: 1fr; }
+}

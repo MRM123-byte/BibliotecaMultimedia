@@ -9,10 +9,17 @@
         <div><p class="eyebrow">ENCUENTRA TU SIGUIENTE FAVORITO</p><h2>@(Model.MostrarPopulares ? "Tendencias y destacados" : "Catálogo guardado")</h2></div>
         @if (!Model.MostrarPopulares) { <span class="count">@Model.Total obras</span> }
     </div>
-    <form method="get" action="/descubrir" class="search-form">
+    <form method="get" action="/descubrir" class="search-form discovery-search">
         <label class="sr-only" for="buscar-externo">Buscar en TMDB y RAWG</label>
         <input id="buscar-externo" name="buscar" maxlength="100" required placeholder="Busca cualquier película, serie, anime o videojuego…" />
-        <input type="hidden" name="recurso" value="todos" />
+        <label class="sr-only" for="tipo-externo">Tipo de obra</label>
+        <select id="tipo-externo" name="recurso">
+            <option value="todos" selected="@(string.IsNullOrEmpty(Model.Categoria))">Todo</option>
+            <option value="movie" selected="@(Model.Categoria == "peliculas")">Películas</option>
+            <option value="tv" selected="@(Model.Categoria == "series")">Series</option>
+            <option value="anime" selected="@(Model.Categoria == "anime")">Anime</option>
+            <option value="game" selected="@(Model.Categoria == "videojuegos")">Videojuegos</option>
+        </select>
         <button type="submit" class="button">Buscar</button>
     </form>
     <p class="hint">La búsqueda consulta TMDB y RAWG, aunque la obra todavía no esté guardada aquí.</p>

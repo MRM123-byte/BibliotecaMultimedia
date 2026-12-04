@@ -13,11 +13,12 @@ public class DescubrirController(ProveedorService proveedores) : Controller
     [HttpGet("descubrir")]
     public async Task<IActionResult> Index(string? buscar, string recurso = "todos", bool soloAnime = false, CancellationToken ct = default)
     {
-        if (buscar?.Length > 100 || recurso is not ("todos" or "movie" or "tv" or "game")) return BadRequest();
+        if (buscar?.Length > 100 || recurso is not ("todos" or "movie" or "tv" or "anime" or "game") || recurso == "game" && soloAnime) return BadRequest();
+        if (recurso == "anime") soloAnime = true;
         var model = new DescubrirModel { Buscar = buscar, Recurso = recurso, SoloAnime = soloAnime, TmdbDisponible = proveedores.TmdbDisponible, RawgDisponible = proveedores.RawgDisponible };
         if (!string.IsNullOrWhiteSpace(buscar))
         {
-            if (recurso == "todos")
+            if (recurso is "todos" or "anime")
             {
                 var obras = new List<ResultadoExterno>();
                 var errores = new List<string>();

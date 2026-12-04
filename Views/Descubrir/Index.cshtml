@@ -3,8 +3,18 @@
 <section class="page-heading"><p class="eyebrow">MÁS ALLÁ DE TU COLECCIÓN</p><h1>Encuentra nuevas historias<span class="dot">.</span></h1><p>Busca una obra y guarda su ficha en el catálogo.</p></section>
 @if (!Model.TmdbDisponible || !Model.RawgDisponible)
 { <div class="notice">@(Model.TmdbDisponible ? "TMDB disponible." : "TMDB aún no está conectado.") @(Model.RawgDisponible ? "RAWG disponible." : "RAWG aún no está conectado.") Puedes seguir explorando y organizando el <a href="/?vista=local">catálogo local</a>.</div> }
-<form method="get" action="/descubrir" class="filters"><div><label for="buscar">Título</label><input id="buscar" name="buscar" value="@Model.Buscar" required maxlength="100" placeholder="¿Qué quieres encontrar?" /></div><div><label for="recurso">Tipo de obra</label><select name="recurso" id="recurso"><option value="todos" selected="@(Model.Recurso=="todos")">Todos · TMDB y RAWG</option><option value="movie" selected="@(Model.Recurso=="movie")">Películas · TMDB</option><option value="tv" selected="@(Model.Recurso=="tv")">Series · TMDB</option><option value="game" selected="@(Model.Recurso=="game")">Videojuegos · RAWG</option></select></div><div><label for="soloAnime">Clasificación</label><select name="soloAnime" id="soloAnime"><option value="false" selected="@(!Model.SoloAnime)">Todas</option><option value="true" selected="@Model.SoloAnime">Solo anime aproximado</option></select></div><button type="submit" class="button">Buscar</button></form>
-<p class="hint">Anime: animación en idioma original japonés. Es una aproximación, no una clasificación definitiva. Se muestran hasta 20 resultados por tipo de obra. La búsqueda consulta los proveedores, no solo el catálogo guardado.</p>
+<form method="get" action="/descubrir" class="filters discovery-filters">
+    <div><label for="buscar">Título</label><input id="buscar" name="buscar" value="@Model.Buscar" required maxlength="100" placeholder="¿Qué quieres encontrar?" /></div>
+    <div><label for="recurso">Tipo de obra</label><select name="recurso" id="recurso">
+        <option value="todos" selected="@(Model.Recurso == "todos")">Todo</option>
+        <option value="movie" selected="@(Model.Recurso == "movie")">Películas</option>
+        <option value="tv" selected="@(Model.Recurso == "tv")">Series</option>
+        <option value="anime" selected="@(Model.Recurso == "anime")">Anime</option>
+        <option value="game" selected="@(Model.Recurso == "game")">Videojuegos</option>
+    </select></div>
+    <button type="submit" class="button">Buscar</button>
+</form>
+<p class="hint">Anime busca películas y series de animación en idioma original japonés. Es una aproximación, no una clasificación definitiva. Se muestran hasta 20 resultados por tipo de obra. La búsqueda consulta los proveedores, no solo el catálogo guardado.</p>
 @if(Model.Error is not null){<div class="notice error" role="alert">@Model.Error</div>}
 @if(Model.Resultados.Count>0)
 { <div class="grid">@foreach(var item in Model.Resultados){<partial name="_TarjetaExterna" model="item" />}</div> }
