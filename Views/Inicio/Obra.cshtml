@@ -15,7 +15,7 @@
     @if (User.Identity?.IsAuthenticated != true)
     { <div class="panel"><h2>Tu opinión también cuenta.</h2><p>Guarda esta obra, registra tu progreso y escribe una reseña privada.</p><a class="button" href="/cuenta/ingresar?returnUrl=/obra/@c.ContenidoId">Ingresar para añadir</a></div> }
     else if (Model.Entrada is null)
-    { <form asp-action="Agregar" method="post"><input type="hidden" name="contenidoId" value="@c.ContenidoId" /><button class="button" type="submit">＋ Añadir a mis pendientes</button></form> }
+    { <form asp-action="Agregar" method="post"><input type="hidden" name="contenidoId" value="@c.ContenidoId" /><button class="button" type="submit">＋ Añadir a mi biblioteca</button><p class="hint">Se guardará como pendiente. Después puedes cambiar el estado, puntuarla y escribir una reseña.</p></form> }
     else
     {
         <section class="panel"><p class="eyebrow">TU ESPACIO PERSONAL</p><h2>En tu biblioteca</h2>
