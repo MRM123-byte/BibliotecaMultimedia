@@ -17,6 +17,16 @@ reseña privada con publicación opcional; pendientes y retirada de obras. La bi
 título, categoría, estado y género, y se ordena por fecha, título o puntuación.
 La interfaz se adapta a escritorio y móvil. Swagger permite probar la API.
 
+Al añadir una obra se elige su estado inicial (Pendiente por defecto). En la ficha,
+el navegador pide confirmación si se intenta salir con cambios sin guardar en
+estado, nota, opinión o visibilidad. Guardar o devolver todos los campos a su
+valor original elimina el aviso. Es una protección del navegador, no autoguardado;
+no garantiza recuperación si se cierra el proceso o el sistema.
+
+El registro web exige confirmar la contraseña, con comprobación en cliente y
+servidor. Ambos campos tienen control de visibilidad. El contrato de registro de
+Identity en Swagger conserva email y password; la confirmación es parte del formulario web.
+
 El catálogo local funciona sin claves externas. Los adaptadores TMDB/RAWG
 permiten buscar e importar fichas individuales cuando se configuran credenciales.
 La conexión real con ambos proveedores se verificó el 4 de diciembre de 2026.
@@ -154,7 +164,8 @@ independiente en TMDB. Se verificaron los cinco filtros con Naruto y la vista m�
 
 La búsqueda principal consulta películas, series y videojuegos en los proveedores,
 aunque la obra no esté guardada. Requiere ingresar y muestra hasta 20 resultados
-por tipo; se puede precisar el título o seleccionar un tipo. Anime se busca entre
+por tipo y página; Anterior/Siguiente conservan título y filtro. Cambiar la búsqueda
+reinicia la página. Anime se busca entre
 películas y series. «Guardar y ver ficha» importa la selección; después se añade
 a la biblioteca personal. Navegar por populares no llena automáticamente la base.
 La cobertura depende de TMDB/RAWG: una obra ausente de ambos no aparecerá.
@@ -164,6 +175,11 @@ En `appsettings.json`, `Descubrimiento:CacheMinutos` controla la caché de desta
 lanzamientos (12 meses; rango 1–24). Se actualiza al consultar tras vencer la caché.
 Si falla un proveedor, se muestra un aviso y sigue disponible el catálogo local.
 La búsqueda «Todos» pertenece a la web; en Swagger se consulta cada recurso por separado.
+GET `/api/proveedores/buscar` acepta `pagina` entre 1 y 500; conserva su respuesta
+de lista e informa `X-Pagina` y `X-Hay-Mas` en las cabeceras. La web consulta la misma
+página de cada tipo y permite avanzar si cualquiera tiene más resultados. Cada
+página se guarda por separado en caché. No se siguen URLs devueltas en `next`:
+el backend construye siempre la solicitud al host fijo del proveedor.
 
 Las consultas salen del backend, sin enviar claves al navegador. Obtener acceso
 desde [TMDB](https://developer.themoviedb.org/docs/getting-started) y
@@ -189,7 +205,8 @@ metadatos del proveedor; solo Catalogador puede editarlos manualmente.
 TMDB diferencia `movie` y `tv`; RAWG usa `game`. Anime es una clasificación de
 película o serie. Se marca como probable anime la animación con idioma original
 japonés; el resto queda sin confirmar. El filtro es aproximado, se aplica a los
-primeros 20 resultados y puede omitir obras. Catalogador puede corregir esAnime
+resultados de cada página y puede omitir obras. Una página filtrada vacía puede
+tener páginas posteriores disponibles. Catalogador puede corregir esAnime
 mediante PUT. No se añadió una tercera API.
 
 Se conserva una ficha mínima: título, sinopsis, URL de imagen, fecha, géneros e
@@ -297,7 +314,8 @@ nueva obra necesita una referencia externa diferente:
 }
 ```
 
-POST biblioteca: `{"contenidoId":1}`. PUT biblioteca:
+POST biblioteca: `{"contenidoId":1,"estado":"Completado"}`. Si se omite estado,
+se usa Pendiente; valores fuera del enum devuelven 400. PUT biblioteca:
 
 ```json
 {"estado":"EnCurso","puntuacion":8,"resena":"Reseña privada de prueba.","resenaPublica":false}
