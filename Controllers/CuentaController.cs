@@ -99,10 +99,10 @@ public class CuentaController(UserManager<Usuario> usuarios, SignInManager<Usuar
     }
 
     [HttpGet("registro")]
-    public IActionResult Registro() => View(new AccesoModel());
+    public IActionResult Registro() => View(new RegistroModel());
 
     [HttpPost("registro")]
-    public async Task<IActionResult> Registro(AccesoModel model)
+    public async Task<IActionResult> Registro(RegistroModel model)
     {
         if (!ModelState.IsValid) return View(model);
         var email = model.Email.Trim();

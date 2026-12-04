@@ -11,6 +11,12 @@ public class AccesoModel
     public string? ReturnUrl { get; set; }
 }
 
+public class RegistroModel : AccesoModel
+{
+    [Required(ErrorMessage = "Confirma tu contraseña."), Compare(nameof(Password), ErrorMessage = "Las contraseñas no coinciden."), StringLength(128), DataType(DataType.Password)]
+    public string Confirmacion { get; set; } = "";
+}
+
 public class RecuperarModel
 {
     [Required(ErrorMessage = "Escribe tu correo."), EmailAddress, StringLength(256)]

@@ -31,3 +31,34 @@ document.querySelectorAll('.poster img').forEach(image => {
     image.addEventListener('load', mark);
     image.addEventListener('error', () => image.remove());
 });
+
+document.querySelectorAll('form[data-unsaved]').forEach(form => {
+    const snapshot = () => JSON.stringify(Array.from(new FormData(form).entries()));
+    const initial = snapshot();
+    let listening = false;
+    const warn = event => {
+        event.preventDefault();
+        event.returnValue = '';
+    };
+    const update = () => {
+        const dirty = snapshot() !== initial;
+        if (dirty && !listening) window.addEventListener('beforeunload', warn);
+        if (!dirty && listening) window.removeEventListener('beforeunload', warn);
+        listening = dirty;
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    form.addEventListener('submit', () => {
+        window.removeEventListener('beforeunload', warn);
+        listening = false;
+    });
+    window.addEventListener('pageshow', update);
+});
+
+const confirmation = document.querySelector('form[action="/cuenta/registro"] #Confirmacion');
+if (confirmation) {
+    const password = document.getElementById('Password');
+    const validate = () => confirmation.setCustomValidity(confirmation.value && confirmation.value !== password.value ? 'Las contraseñas no coinciden.' : '');
+    password.addEventListener('input', validate);
+    confirmation.addEventListener('input', validate);
+}
