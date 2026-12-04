@@ -176,6 +176,54 @@ páginas. Uso académico no comercial. Antes de publicar o ampliar el servicio,
 revisar condiciones, retención y atribución vigentes; no se afirma permiso de
 almacenamiento indefinido de metadatos.
 
+## Recuperación y visibilidad de contraseña
+
+El ojo permite mostrar y ocultar la contraseña en ingreso, registro y
+restablecimiento. No consulta ni recupera la contraseña almacenada: solo cambia
+la visibilidad del texto que se está escribiendo.
+
+«Olvidé mi contraseña» abre `/cuenta/recuperar`. El envío SMTP queda pendiente
+de configuración; mientras falte, la pantalla informa que no está disponible
+(HTTP 503). No se muestran enlaces de recuperación en pantalla ni en los logs.
+Configurar estos valores con User Secrets, usando datos propios:
+
+```powershell
+dotnet user-secrets set 'Correo:Host' 'smtp.proveedor.example' --project BibliotecaMultimedia.Api.csproj
+dotnet user-secrets set 'Correo:Puerto' '587' --project BibliotecaMultimedia.Api.csproj
+dotnet user-secrets set 'Correo:Remitente' 'cuenta@proveedor.example' --project BibliotecaMultimedia.Api.csproj
+dotnet user-secrets set 'Correo:Usuario' 'cuenta@proveedor.example' --project BibliotecaMultimedia.Api.csproj
+dotnet user-secrets set 'Correo:Password' 'REEMPLAZAR_POR_CREDENCIAL_SMTP_LOCAL' --project BibliotecaMultimedia.Api.csproj
+dotnet user-secrets set 'Correo:UrlPublica' 'https://localhost:7183' --project BibliotecaMultimedia.Api.csproj
+```
+
+El servidor debe admitir autenticación por credenciales y STARTTLS (normalmente
+puerto 587); no admite TLS implícito del puerto 465. Algunos proveedores requieren
+una contraseña de aplicación. Las variables `Correo__Host`, `Correo__Puerto`,
+`Correo__Remitente`, `Correo__Usuario`, `Correo__Password` y `Correo__UrlPublica`
+son alternativas. No incluir credenciales reales en appsettings, Git o el ZIP.
+
+`UrlPublica` es el origen HTTPS fijo, sin ruta, consulta ni fragmento, para evitar
+construir enlaces con una cabecera Host manipulada. En local, abrir el correo y
+el enlace en la misma PC que ejecuta la aplicación: localhost en el teléfono
+apuntaría al teléfono. Reiniciar después de configurar.
+
+Identity genera el token y valida el cambio; dura 30 minutos y deja de ser válido
+después de usarlo. No se exige correo confirmado en este flujo web, ya que las
+cuentas actuales no lo confirman. Se responde con el mismo mensaje para correos
+existentes e inexistentes, se limita el reenvío por correo a dos minutos en memoria
+y se aplica CSRF y el límite de acceso por IP. No se revela la contraseña anterior.
+La sesión del navegador que completa el cambio se cierra; otras cookies se
+revalidan con el intervalo de Identity. Los tokens API ya emitidos pueden seguir
+vigentes hasta su vencimiento (15 minutos).
+
+Se verificaron 25 comprobaciones de interfaz y dominio con Identity y SQL Server,
+incluidos tokens inválidos, usados y caducados, CSRF y contraseña anterior
+rechazada. El transporte de correo se simuló, sin mensajes externos. Para verificar
+SMTP cuando se configure: registrar una cuenta con correo propio, solicitar el
+enlace, recibirlo, cambiar la contraseña, ingresar con la nueva y comprobar que
+el enlace usado no permite otro cambio. No capturar el token ni la contraseña.
+Este flujo web no modifica los endpoints auxiliares de correo de Identity API.
+
 ## API y recorrido de evaluación
 
 La web usa cookie HttpOnly y protección antifalsificación. La API usa Bearer;
@@ -291,7 +339,8 @@ Development se habilitan HTTPS/HSTS y cookie Secure. AllowedHosts admite solo
 nombres locales. No se empaquetan claves, bases ni certificados privados.
 
 El registro no confirma correo. Las rutas auxiliares de Identity para correo y
-2FA no forman parte de la demostración; no hay servicio de correo configurado.
+2FA no forman parte de la demostración. La recuperación web tiene un adaptador
+SMTP preparado, pendiente de configurar y verificar con correo real.
 Antes de una publicación abierta hay que completar ese flujo, separar permisos
 SQL y revisar recuperación, secretos y retención. Las pruebas y la revisión
 estática reducen riesgos; no certifican ausencia total de vulnerabilidades.
@@ -321,6 +370,8 @@ repositorio público.
 ## Referencias oficiales
 
 - [Antifalsificación ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0)
+- [Vigencia de tokens Identity](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.identity.dataprotectiontokenprovideroptions.tokenlifespan?view=aspnetcore-10.0)
+- [STARTTLS en SmtpClient](https://learn.microsoft.com/dotnet/api/system.net.mail.smtpclient.enablessl?view=net-10.0)
 - [Limitación de solicitudes](https://learn.microsoft.com/aspnet/core/performance/rate-limit?view=aspnetcore-10.0)
 - [Migraciones EF Core](https://learn.microsoft.com/ef/core/managing-schemas/migrations/)
 - [Autenticación TMDB](https://developer.themoviedb.org/docs/authentication-application)

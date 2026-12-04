@@ -11,6 +11,22 @@ public class AccesoModel
     public string? ReturnUrl { get; set; }
 }
 
+public class RecuperarModel
+{
+    [Required(ErrorMessage = "Escribe tu correo."), EmailAddress, StringLength(256)]
+    public string Email { get; set; } = "";
+}
+
+public class RestablecerModel : RecuperarModel
+{
+    [Required, StringLength(4096)]
+    public string Codigo { get; set; } = "";
+    [Required(ErrorMessage = "Escribe la nueva contraseña."), StringLength(128, MinimumLength = 8), DataType(DataType.Password)]
+    public string Password { get; set; } = "";
+    [Required, Compare(nameof(Password), ErrorMessage = "Las contraseñas no coinciden."), DataType(DataType.Password), StringLength(128)]
+    public string Confirmacion { get; set; } = "";
+}
+
 public class CatalogoModel
 {
     public bool MostrarPopulares { get; set; }

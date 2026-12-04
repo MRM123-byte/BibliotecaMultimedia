@@ -738,3 +738,13 @@
 .external-card .button { margin-top: 14px; font-size: 12px; width: 100%; }
 .external-card { display: flex; flex-direction: column; }
 .external-card .card-caption { flex: 1; }
+.password-field { position: relative; }
+.password-field input { padding-right: 3.5rem; width: 100%; }
+.password-toggle { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: .4rem; color: var(--text, #eee); background: transparent; cursor: pointer; }
+.password-toggle svg { width: 1.4rem; height: 1.4rem; }
+.password-toggle:hover { background: rgba(255,255,255,.1); }
+.password-toggle:focus-visible { outline: 2px solid #d9ff72; outline-offset: 2px; }
+.password-toggle .eye-slash { display: none; }
+.password-toggle[aria-pressed="true"] .eye-slash { display: block; }
+.recovery-panel { max-width: 620px; margin: 4rem auto; }
+.recovery-panel h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }

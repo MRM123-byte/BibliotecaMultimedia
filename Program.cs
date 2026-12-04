@@ -14,6 +14,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 65536);
 builder.Services.AddScoped<BibliotecaService>();
 builder.Services.AddScoped<ProveedorService>();
+builder.Services.AddScoped<ICorreoRecuperacion, CorreoRecuperacion>();
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromMinutes(30));
 builder.Services.AddMemoryCache();
 builder.Services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, options =>
 {
@@ -112,6 +114,7 @@ app.Use(async (context, next) =>
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers.XFrameOptions = "DENY";
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    if (context.Request.Path.StartsWithSegments("/cuenta/restablecer")) context.Response.Headers["Referrer-Policy"] = "no-referrer";
     if (!context.Request.Path.StartsWithSegments("/swagger"))
         context.Response.Headers.ContentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
     if (context.Request.Path.StartsWithSegments("/api/auth") &&
