@@ -15,13 +15,14 @@ public class BibliotecaService(BibliotecaDbContext db)
     public IQueryable<EntradaBiblioteca> Propias(string usuarioId) => db.EntradasBiblioteca
         .Include(e => e.Contenido).Where(e => e.UsuarioId == usuarioId);
 
-    public async Task<(EntradaBiblioteca? Entrada, string? Error)> AgregarAsync(string usuarioId, int contenidoId)
+    public async Task<(EntradaBiblioteca? Entrada, string? Error)> AgregarAsync(string usuarioId, int contenidoId, EstadoConsumo estado = EstadoConsumo.Pendiente)
     {
+        if (!Enum.IsDefined(estado)) return (null, "Estado no válido");
         var contenido = await db.Contenidos.FindAsync(contenidoId);
         if (contenido is null) return (null, "El contenido indicado no existe");
         if (await Propias(usuarioId).AnyAsync(e => e.ContenidoId == contenidoId))
             return (null, "La obra ya está en tu biblioteca");
-        var entrada = new EntradaBiblioteca { UsuarioId = usuarioId, Contenido = contenido };
+        var entrada = new EntradaBiblioteca { UsuarioId = usuarioId, Contenido = contenido, Estado = estado };
         db.EntradasBiblioteca.Add(entrada);
         await db.SaveChangesAsync();
         return (entrada, null);

@@ -53,7 +53,7 @@ public class BibliotecaController(BibliotecaMultimedia.Api.Services.BibliotecaSe
     [HttpPost, ProducesResponseType<BibliotecaSalidaDto>(201), ProducesResponseType<ProblemDetails>(400)]
     public async Task<ActionResult<BibliotecaSalidaDto>> Crear(BibliotecaCrearDto dto)
     {
-        var (e, error) = await biblioteca.AgregarAsync(UsuarioId, dto.ContenidoId);
+        var (e, error) = await biblioteca.AgregarAsync(UsuarioId, dto.ContenidoId, dto.Estado);
         if (error is not null) return Problem(statusCode: 400, title: error);
         return CreatedAtAction(nameof(Obtener), new { id = e!.EntradaBibliotecaId }, e.Salida());
     }

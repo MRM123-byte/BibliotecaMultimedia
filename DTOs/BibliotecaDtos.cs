@@ -6,6 +6,7 @@ namespace BibliotecaMultimedia.Api.DTOs;
 public class BibliotecaCrearDto
 {
     [Range(1, int.MaxValue)] public int ContenidoId { get; set; }
+    [EnumDataType(typeof(EstadoConsumo))] public EstadoConsumo Estado { get; set; } = EstadoConsumo.Pendiente;
 }
 public class BibliotecaActualizarDto
 {

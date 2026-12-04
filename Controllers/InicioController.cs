@@ -74,11 +74,12 @@ public class InicioController(BibliotecaDbContext db, BibliotecaService bibliote
     }
 
     [HttpPost("mi-biblioteca/agregar"), Authorize(Policy = "UsuarioWeb")]
-    public async Task<IActionResult> Agregar(int contenidoId)
+    public async Task<IActionResult> Agregar(BibliotecaCrearDto dto)
     {
-        var (_, error) = await biblioteca.AgregarAsync(UsuarioId, contenidoId);
-        TempData[error is null ? "Exito" : "Error"] = error ?? "Obra añadida a tus pendientes.";
-        return RedirectToAction(nameof(Obra), new { id = contenidoId });
+        if (!ModelState.IsValid) return BadRequest();
+        var (_, error) = await biblioteca.AgregarAsync(UsuarioId, dto.ContenidoId, dto.Estado);
+        TempData[error is null ? "Exito" : "Error"] = error ?? $"Obra añadida a tu biblioteca: {Etiquetas.Estado(dto.Estado)}.";
+        return RedirectToAction(nameof(Obra), new { id = dto.ContenidoId });
     }
 
     [HttpPost("mi-biblioteca/{id:int}/guardar"), Authorize(Policy = "UsuarioWeb")]
