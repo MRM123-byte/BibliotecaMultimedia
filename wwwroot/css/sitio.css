@@ -769,3 +769,19 @@ inset:0;
 .public-review { margin: 1rem 0; }
 .poster-videojuego { aspect-ratio: 16 / 9; }
 #estado-inicial + .button { margin-top: 1rem; }
+.detail-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem 1.5rem; margin: 1.5rem 0; }
+.detail-facts dt { color: var(--muted); font-size: .78rem; margin-bottom: .4rem; }
+.detail-facts dd { margin: 0; overflow-wrap: anywhere; font-size: .95rem; }
+.detail-section { margin: 3rem 0; padding-top: 1.5rem; border-top: 1px solid #ffffff20; }
+.detail-section h2 { margin-bottom: 1.1rem; }
+.genre-chip { padding: 6px 10px; border: 1px solid #ffffff24; border-radius: 5px; font-size: .75rem; background: #ffffff05; }
+.genre-chip:hover, .genre-chip:focus-visible { border-color: #d9ff72; color: #d9ff72; }
+.cast-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+.cast-card img, .cast-placeholder { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; background: #1b242a; }
+.cast-placeholder { display: grid; place-items: center; font-size: 3rem; color: #91a0a8; }
+.cast-card h4 { margin: .7rem 0 .3rem; }
+.cast-card p { font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.gallery-grid img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #10161b; border-radius: 10px; }
+#tu-biblioteca > form { max-width: 750px; }
+@media (max-width: 650px) { .cast-grid, .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .detail-facts { grid-template-columns: 1fr 1fr; } }

@@ -1,0 +1,15 @@
+@model GeneroExplorarModel
+@{ ViewData["Title"] = Model.Genero.Nombre; var tipo = Model.Recurso == "game" ? "Videojuegos" : Model.Recurso == "tv" ? "Series" : "Películas"; }
+<a class="back" href="/">← Volver al catálogo</a>
+<section class="page-heading"><p class="eyebrow">EXPLORAR POR GÉNERO</p><h1>@Model.Genero.Nombre</h1><p>@tipo · @(Model.Recurso == "game" ? "RAWG" : "TMDB")</p></section>
+<p class="hint">Resultados del mismo tipo y género que la ficha de origen. Los géneros de TMDB y RAWG no son equivalentes automáticamente.</p>
+@if (Model.Aviso is not null) { <div class="notice" role="status">@Model.Aviso</div> }
+@if (Model.Resultados.Count > 0) { <div class="grid">@foreach (var item in Model.Resultados) { <partial name="_TarjetaExterna" model="item" /> }</div> }
+else if (Model.Locales.Count > 0) { <div class="grid">@foreach (var item in Model.Locales) { <partial name="_Tarjeta" model="item" /> }</div> }
+else { <div class="empty"><h2>No hay resultados en esta página</h2><p>Vuelve al catálogo o consulta otra página.</p></div> }
+<nav class="pagination" aria-label="Páginas del género">
+    @if (Model.Pagina > 1) { <a class="button secondary" href="@Url.Action("Genero", new { id = Model.Genero.GeneroId, recurso = Model.Recurso, pagina = Model.Pagina - 1 })">← Anterior</a> }
+    <span>Página @Model.Pagina</span>
+    @if (Model.HayMas) { <a class="button secondary" href="@Url.Action("Genero", new { id = Model.Genero.GeneroId, recurso = Model.Recurso, pagina = Model.Pagina + 1 })">Siguiente →</a> }
+</nav>
+<p class="source">Fuente: <a href="@(Model.Recurso == "game" ? "https://rawg.io/" : "https://www.themoviedb.org/")">@(Model.Recurso == "game" ? "RAWG" : "TMDB") ↗</a></p>

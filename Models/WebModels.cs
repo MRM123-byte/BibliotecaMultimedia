@@ -63,11 +63,23 @@ public class BibliotecaModel
 
 public class DetalleModel
 {
+    public BibliotecaMultimedia.Api.DTOs.FichaAmpliadaDto Ficha { get; set; } = new();
     public List<BibliotecaMultimedia.Api.DTOs.ResenaPublicaDto> ResenasPublicas { get; set; } = [];
     public int PaginaResenas { get; set; } = 1;
     public int TotalResenas { get; set; }
     public Contenido Contenido { get; set; } = null!;
     public EntradaBiblioteca? Entrada { get; set; }
+}
+
+public class GeneroExplorarModel
+{
+    public Genero Genero { get; set; } = null!;
+    public string Recurso { get; set; } = "movie";
+    public int Pagina { get; set; } = 1;
+    public bool HayMas { get; set; }
+    public string? Aviso { get; set; }
+    public IReadOnlyList<BibliotecaMultimedia.Api.DTOs.ResultadoExterno> Resultados { get; set; } = [];
+    public List<Contenido> Locales { get; set; } = [];
 }
 
 public static class Etiquetas

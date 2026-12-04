@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BibliotecaMultimedia.Api.Controllers;
 
@@ -34,17 +35,45 @@ public class InicioController(BibliotecaDbContext db, BibliotecaService bibliote
         });
     }
 
-    [HttpGet("obra/{id:int}")]
-    public async Task<IActionResult> Obra(int id, int paginaResenas = 1)
+    [HttpGet("obra/{id:int}"), EnableRateLimiting("Proveedores")]
+    public async Task<IActionResult> Obra(int id, int paginaResenas = 1, CancellationToken ct = default)
     {
         if (paginaResenas < 1 || paginaResenas > 1000000) return BadRequest();
         var contenido = await db.Contenidos.AsNoTracking().AsSplitQuery().Include(c => c.Referencias)
             .Include(c => c.Generos).ThenInclude(g => g.Genero).SingleOrDefaultAsync(c => c.ContenidoId == id);
-        if (contenido is null) return View("NoEncontrado");
+        if (contenido is null) { Response.StatusCode = 404; return View("NoEncontrado"); }
         var entrada = User.Identity?.IsAuthenticated == true ? await biblioteca.Propias(UsuarioId).AsNoTracking().SingleOrDefaultAsync(e => e.ContenidoId == id) : null;
         var resenas = biblioteca.Publicas(id);
-        return View(new DetalleModel { Contenido = contenido, Entrada = entrada, PaginaResenas = paginaResenas,
+        return View(new DetalleModel { Contenido = contenido, Entrada = entrada, PaginaResenas = paginaResenas, Ficha = await proveedores.AmpliarContenidoAsync(contenido, ct),
             TotalResenas = await resenas.CountAsync(), ResenasPublicas = await resenas.Skip((paginaResenas - 1) * 10).Take(10).ToListAsync() });
+    }
+
+    [HttpGet("genero/{id:int}"), EnableRateLimiting("Proveedores")]
+    public async Task<IActionResult> Genero(int id, string recurso = "movie", int pagina = 1, CancellationToken ct = default)
+    {
+        if (!ModelState.IsValid || pagina < 1 || pagina > 500 || recurso is not ("movie" or "tv" or "game")) return BadRequest();
+        var genero = await db.Generos.AsNoTracking().SingleOrDefaultAsync(g => g.GeneroId == id, ct);
+        if (genero is null) return NotFound();
+        var model = new GeneroExplorarModel { Genero = genero, Recurso = recurso, Pagina = pagina };
+        var prefijo = recurso == "game" ? "RAWG_" : "TMDB_";
+        if ((genero.Codigo.StartsWith("RAWG_") || genero.Codigo.StartsWith("TMDB_")) && !genero.Codigo.StartsWith(prefijo)) return BadRequest();
+        if (genero.Codigo.StartsWith(prefijo) && int.TryParse(genero.Codigo[prefijo.Length..], out var externo) && externo > 0)
+        {
+            try
+            {
+                var resultado = await proveedores.PorGeneroAsync(recurso, externo, pagina, ct);
+                model.Resultados = resultado.Resultados;
+                model.HayMas = resultado.HayMas;
+                return View(model);
+            }
+            catch (ProveedorException ex) { model.Aviso = ex.Message + " Mostramos las fichas guardadas de este género."; }
+        }
+        else model.Aviso = "Género local: mostramos las fichas guardadas de este género.";
+        var tipo = recurso == "game" ? TipoContenido.Videojuego : recurso == "tv" ? TipoContenido.Serie : TipoContenido.Pelicula;
+        var consulta = db.Contenidos.AsNoTracking().Where(c => c.TipoContenido == tipo && c.Generos.Any(g => g.GeneroId == id));
+        model.Locales = await consulta.OrderBy(c => c.Titulo).ThenBy(c => c.ContenidoId).Skip((pagina - 1) * 20).Take(20).ToListAsync(ct);
+        model.HayMas = pagina < 500 && await consulta.CountAsync(ct) > pagina * 20;
+        return View(model);
     }
 
     [HttpGet("mi-biblioteca"), Authorize(Policy = "UsuarioWeb")]
@@ -89,8 +118,17 @@ public class InicioController(BibliotecaDbContext db, BibliotecaService bibliote
         if (entrada is null) return NotFound();
         if (!ModelState.IsValid)
         {
+            var vista = await Obra(entrada.ContenidoId, 1, HttpContext.RequestAborted);
+            if (vista is ViewResult { Model: DetalleModel detalle } && detalle.Entrada is not null)
+            {
+                detalle.Entrada.Estado = dto.Estado;
+                detalle.Entrada.Puntuacion = dto.Puntuacion;
+                detalle.Entrada.Resena = dto.Resena;
+                detalle.Entrada.ResenaPublica = dto.ResenaPublica;
+            }
             Response.StatusCode = 400;
-            return View("Obra", new DetalleModel { Contenido = await db.Contenidos.Include(c => c.Generos).ThenInclude(g => g.Genero).Include(c => c.Referencias).SingleAsync(c => c.ContenidoId == entrada.ContenidoId), Entrada = entrada });
+            if (vista is ViewResult resultado) resultado.ViewName = "Obra";
+            return vista;
         }
         await biblioteca.ActualizarAsync(UsuarioId, id, dto);
         TempData["Exito"] = "Cambios guardados en tu biblioteca.";

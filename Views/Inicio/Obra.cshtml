@@ -1,17 +1,49 @@
 @model DetalleModel
-@{ ViewData["Title"] = Model.Contenido.Titulo; var c = Model.Contenido; }
+@{ ViewData["Title"] = Model.Contenido.Titulo; var c = Model.Contenido; var f = Model.Ficha; var recurso = c.TipoContenido == TipoContenido.Videojuego ? "game" : c.TipoContenido == TipoContenido.Serie ? "tv" : "movie"; }
 <a class="back" href="/">← Volver al catálogo</a>
 <div class="detail">
     <div class="detail-cover"><partial name="_Tarjeta" model="c" /></div>
-    <section class="detail-copy"><p class="eyebrow">@Etiquetas.Tipo(c) · @(c.FechaLanzamiento?.Year.ToString() ?? "SIN FECHA")</p><h1>@c.Titulo</h1>
-    <div class="chips">@foreach (var genero in c.Generos) { <span>@genero.Genero.Nombre</span> }@if (c.EsAnime == true) { <span>@(c.TipoContenido == TipoContenido.Pelicula ? "Película de anime" : "Serie de anime")</span> }</div>
-    <h2>Sinopsis</h2><p class="description">@(c.Descripcion ?? "Esta obra todavía no tiene una descripción disponible.")</p>
-    @foreach (var referencia in c.Referencias)
+    <section class="detail-copy">
+        <p class="eyebrow">@Etiquetas.Tipo(c) · @(c.FechaLanzamiento?.Year.ToString() ?? "SIN FECHA")</p><h1>@c.Titulo</h1>
+        <div class="chips">@foreach (var genero in c.Generos) { <a class="genre-chip" href="@Url.Action("Genero", new { id = genero.GeneroId, recurso })">@genero.Genero.Nombre</a> }@if (c.EsAnime == true) { <span>@(c.TipoContenido == TipoContenido.Pelicula ? "Película de anime" : "Serie de anime")</span> }</div>
+        <dl class="detail-facts"><div><dt>Fecha de estreno</dt><dd>@(c.FechaLanzamiento?.ToString("dd/MM/yyyy") ?? "No disponible")</dd></div>@foreach (var dato in f.Datos) { <div><dt>@dato.Etiqueta</dt><dd>@dato.Valor</dd></div> }</dl>
+        @if (f.Datos.Count == 0) { <p class="hint">Datos adicionales no disponibles.</p> }
+        <p class="hint">Las valoraciones pertenecen al proveedor y no son tu puntuación personal. La clasificación por edad corresponde al país o sistema indicado.</p>
+        @foreach (var aviso in f.Avisos) { <div class="notice" role="status">@aviso</div> }
+        <h2>Sinopsis y tráiler</h2><p class="description">@(c.Descripcion ?? "Esta obra todavía no tiene una descripción disponible.")</p>
+        @if (f.TrailerUrl is not null) { <a class="button secondary trailer-link" href="@f.TrailerUrl" target="_blank" rel="noopener noreferrer">▶ @f.TrailerNombre ↗</a> }
+        else { <p class="hint">@(f.AvisoTrailer ?? "Tráiler no disponible en los datos consultados.")</p> }
+        @foreach (var referencia in c.Referencias)
+        {
+            if (int.TryParse(referencia.IdExterno, out var externo) && externo > 0 && referencia.TipoRecurso is "movie" or "tv" or "game")
+            { <p class="source">Fuente: <a href="@(referencia.Proveedor == "TMDB" ? $"https://www.themoviedb.org/{referencia.TipoRecurso}/{externo}" : $"https://rawg.io/games/{externo}")" rel="noreferrer">@referencia.Proveedor ↗</a></p> }
+            else { <p class="source">Ficha de demostración · datos ficticios</p> }
+        }
+    </section>
+</div>
+<section class="detail-section" id="equipo">
+    <h2>@(recurso == "game" ? "Desarrollo y edición" : c.EsAnime == true ? "Voces y equipo" : "Reparto y equipo")</h2>
+    @if (f.Equipo.Count > 0) { <dl class="detail-facts">@foreach (var dato in f.Equipo) { <div><dt>@dato.Etiqueta</dt><dd>@dato.Valor</dd></div> }</dl> }
+    else { <p class="hint">Equipo no disponible en los datos consultados.</p> }
+    @if (c.EsAnime == true) { <p class="hint">Las compañías de producción no identifican necesariamente al estudio de animación. Las voces y personajes son los registrados en TMDB; no se garantiza el doblaje de cada idioma.</p> }
+    @if (recurso != "game")
     {
-        if (long.TryParse(referencia.IdExterno, out var externo))
-        { <p class="source">Fuente: <a href="@(referencia.Proveedor == "TMDB" ? $"https://www.themoviedb.org/{referencia.TipoRecurso}/{externo}" : $"https://rawg.io/games/{externo}")" rel="noreferrer">@referencia.Proveedor ↗</a></p> }
-        else { <p class="source">Ficha de demostración · datos ficticios</p> }
+        <h3>@(c.EsAnime == true ? "Voces y personajes disponibles" : "Reparto principal disponible")</h3>
+        @if (f.NotaReparto is not null) { <p class="hint">@f.NotaReparto</p> }
+        @if (f.Reparto.Count == 0) { <p class="hint">Reparto no disponible.</p> }
+        else
+        {
+            <div class="cast-grid">@foreach (var persona in f.Reparto) { <article class="cast-card">@if (persona.ImagenUrl is not null) { <img src="@persona.ImagenUrl" alt="" loading="lazy" referrerpolicy="no-referrer" /> } else { <div class="cast-placeholder" aria-hidden="true">◉</div> }<h4>@persona.Nombre</h4><p>@persona.Papel</p></article> }</div>
+        }
     }
+</section>
+<section class="detail-section" id="galeria">
+    <h2>Galería</h2>
+    @if (f.Imagenes.Count == 0) { <p class="hint">No hay imágenes adicionales disponibles.</p> }
+    else { <p class="hint">Selecciona una imagen para verla ampliada en otra pestaña.</p><div class="gallery-grid">@for (var i = 0; i < f.Imagenes.Count; i++) { <a href="@f.Imagenes[i]" target="_blank" rel="noopener noreferrer"><img src="@f.Imagenes[i]" alt="Imagen @(i + 1) de @c.Titulo" loading="lazy" referrerpolicy="no-referrer" /></a> }</div> }
+</section>
+<section class="detail-section" id="tu-biblioteca">
+    <h2>Tu biblioteca</h2>
     @if (User.Identity?.IsAuthenticated != true)
     { <div class="panel"><h2>Tu opinión también cuenta.</h2><p>Guarda esta obra, registra tu progreso y escribe una reseña con publicación opcional.</p><a class="button" href="/cuenta/ingresar?returnUrl=/obra/@c.ContenidoId">Ingresar para añadir</a></div> }
     else if (Model.Entrada is null)
@@ -27,9 +59,8 @@
         <form asp-action="Retirar" asp-route-id="@Model.Entrada.EntradaBibliotecaId" method="post" class="remove-form" data-confirm="¿Retirar esta obra de tu biblioteca? Se eliminarán tu puntuación y reseña."><button type="submit" class="danger-link">Retirar de mi biblioteca</button></form>
         </section>
     }
-    </section>
-</div>
 
+</section>
 <section class="public-reviews" aria-labelledby="opiniones-titulo" id="opiniones">
     <h2 id="opiniones-titulo">Opiniones de la comunidad</h2>
     @if (Model.TotalResenas == 0)
@@ -50,4 +81,10 @@
             @if (Model.PaginaResenas * 10 < Model.TotalResenas) { <a href="@Url.Action("Obra", new { id = c.ContenidoId, paginaResenas = Model.PaginaResenas + 1 })#opiniones">Siguiente →</a> }
         </nav>
     }
+</section>
+<section class="detail-section" id="relacionadas">
+    <h2>@f.TituloRelacionadas</h2>
+    <p class="hint">@(f.TituloRelacionadas == "Más de este género" ? "Selección por género del proveedor; no son recomendaciones personalizadas." : "Recomendaciones de TMDB; no dependen de tu biblioteca personal.")</p>
+    @if (f.Relacionadas.Count == 0) { <p class="hint">No hay obras relacionadas disponibles.</p> }
+    else { <div class="grid">@foreach (var relacionada in f.Relacionadas) { <partial name="_TarjetaExterna" model="relacionada" /> }</div> }
 </section>

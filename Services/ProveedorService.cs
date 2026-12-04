@@ -15,7 +15,7 @@ public class ProveedorException(string mensaje, int estado = 503) : Exception(me
     public int Estado { get; } = estado;
 }
 
-public class ProveedorService(IHttpClientFactory clientes, IConfiguration config, BibliotecaDbContext db, IMemoryCache cache)
+public partial class ProveedorService(IHttpClientFactory clientes, IConfiguration config, BibliotecaDbContext db, IMemoryCache cache)
 {
     private static readonly SemaphoreSlim popularesLock = new(1, 1);
     public bool TmdbDisponible => !string.IsNullOrWhiteSpace(config["Proveedores:TmdbToken"]);
@@ -186,7 +186,7 @@ public class ProveedorService(IHttpClientFactory clientes, IConfiguration config
     {
         if (recurso is not ("movie" or "tv" or "game")) throw new ProveedorException("Tipo de recurso inválido.", 400);
     }
-    private static string? Texto(JsonElement elemento, string nombre) => elemento.TryGetProperty(nombre, out var valor) && valor.ValueKind == JsonValueKind.String ? valor.GetString() : null;
+    private static string? Texto(JsonElement elemento, string nombre) => elemento.ValueKind == JsonValueKind.Object && elemento.TryGetProperty(nombre, out var valor) && valor.ValueKind == JsonValueKind.String ? valor.GetString() : null;
     private static string? Limitar(string? valor, int maximo) => valor is null ? null : valor[..Math.Min(valor.Length, maximo)];
     private static DateOnly? Fecha(JsonElement item, string recurso) => DateOnly.TryParseExact(Texto(item, recurso == "movie" ? "release_date" : recurso == "tv" ? "first_air_date" : "released"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha) ? fecha : null;
     private static string? Imagen(JsonElement item, string recurso)
@@ -198,9 +198,9 @@ public class ProveedorService(IHttpClientFactory clientes, IConfiguration config
     private static bool? EsAnime(JsonElement item, string recurso)
     {
         if (recurso == "game") return false;
-        var animacion = item.TryGetProperty("genre_ids", out var ids) && ids.ValueKind == JsonValueKind.Array && ids.EnumerateArray().Any(id => id.TryGetInt32(out var n) && n == 16);
+        var animacion = item.TryGetProperty("genre_ids", out var ids) && ids.ValueKind == JsonValueKind.Array && ids.EnumerateArray().Any(id => id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out var n) && n == 16);
         if (item.TryGetProperty("genres", out var generos) && generos.ValueKind == JsonValueKind.Array)
-            animacion |= generos.EnumerateArray().Any(g => g.TryGetProperty("id", out var id) && id.TryGetInt32(out var n) && n == 16);
+            animacion |= generos.EnumerateArray().Any(g => g.ValueKind == JsonValueKind.Object && g.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out var n) && n == 16);
         return animacion && Texto(item, "original_language") == "ja" ? true : null;
     }
 }
