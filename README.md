@@ -42,8 +42,9 @@ las entradas modificadas más recientemente. La ficha permite editar el texto y 
 «Publicar mi opinión y puntuación». Sin marcar, ambos datos siguen privados.
 
 Las opiniones publicadas aparecen en «Opiniones de la comunidad», incluso sin
-sesión, con texto, puntuación opcional y fecha. El autor se presenta como «Lector de
-la comunidad»: no se expone su correo, identificador, estado ni biblioteca. Desmarcar
+sesión, con texto, puntuación opcional y fecha. El autor muestra su nickname, o
+«Lector de la comunidad» mientras no haya elegido uno: no se expone su correo,
+identificador, estado ni biblioteca. Desmarcar
 la opción retira la publicación. Vaciar la reseña desactiva la publicación; retirar
 la entrada elimina también su opinión. No se publican puntuaciones aisladas.
 
@@ -58,6 +59,41 @@ públicas paginadas sin autenticación. Los endpoints de biblioteca mantienen su
 autorización y solo el propietario puede modificar o retirar su entrada. Se
 verificaron 21 comprobaciones con dos cuentas y lectura anónima, incluyendo
 privacidad, publicación, retirada, CSRF y codificación de texto HTML.
+
+### Perfil, favoritas y navegación
+
+Pulsar el correo de la cabecera abre `/mi-perfil`. Al elegir un nickname, la
+cabecera lo muestra en lugar del correo. El nickname es único sin distinguir
+mayúsculas, admite de 3 a 30 letras sin tildes, números y guion bajo. Cambiarlo
+actualiza también la firma de las opiniones públicas anteriores. Hay seis
+avatares incorporados; no se suben archivos ni se admiten URLs externas.
+
+El perfil es privado: muestra estadísticas por estado y tipo, favoritas y todas
+las opiniones propias, indicando cuáles son públicas. Anime se cuenta separado
+de películas y series. Favoritas y opiniones tienen páginas de ocho entradas.
+Marcar una favorita desde la biblioteca o ficha no modifica su nota ni publica
+la entrada. Retirar una obra de la biblioteca elimina también su marca favorita.
+
+El menú de categorías se abre con el botón ☰. Películas, series, anime y
+videojuegos despliegan accesos a populares, catálogo guardado y búsqueda por
+tipo. Funciona en móvil y con teclado; Escape lo cierra y devuelve el foco.
+
+La migración `PerfilYFavoritas` agrega nickname, avatar y favorita, con índice
+único para el nickname normalizado. Conserva los datos existentes: nickname
+vacío, avatar estrella y favorita false. Aplicar `dotnet ef database update`
+antes de iniciar esta versión, también al actualizar otra PC.
+
+Swagger incluye GET y PUT `/api/perfil`, y PUT
+`/api/biblioteca/{id}/favorita` con cuerpo `{"favorita": true}`. Requieren token
+Bearer; el usuario se obtiene de la sesión autenticada, nunca de un ID enviado.
+Los formularios web requieren antifalsificación. Un nickname duplicado devuelve
+409 en la API; datos inválidos 400, acceso anónimo 401 y entrada ajena 404.
+
+Validación de esta entrega: compilación sin advertencias, migración aplicada y
+sin cambios pendientes; 78 comprobaciones de API/interfaz con dos cuentas,
+incluidos aislamiento, validación, paginación, nickname público, favoritas y
+menú móvil. Una prueba adicional confirmó GET 200 y los mismos datos del perfil
+y favorita después de detener y reiniciar la aplicación con SQL Server.
 
 ## Instalación en otra PC
 
